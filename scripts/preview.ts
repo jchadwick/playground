@@ -4,7 +4,7 @@ import { projectRoot } from './workspace';
 
 const files = await loadDist(join(projectRoot, 'dist'));
 const server = Bun.serve({
-	port: serverPort(),
+	port: serverPort(3001),
 	fetch(request) { return serveFiles(request, files); },
 });
 console.log(`Serving dist at ${server.url}`);

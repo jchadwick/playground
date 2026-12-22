@@ -17,7 +17,7 @@ bun run dev
 Open the URL printed by the server. Set `PORT` to use a different local port:
 
 ```sh
-PORT=3001 bun run dev
+PORT=3002 bun run dev
 ```
 
 ## Add an experiment
@@ -35,7 +35,7 @@ cp -R templates/phaser experiments/my-idea
 ```
 
 Update the title in `experiments/my-idea/index.html`, edit the starter code in
-`experiments/my-idea/src/`, and add its title, description, and relative link to
+`experiments/my-idea/src/`, and add its title, description, kind (`game` or `app`), and relative link to
 `src/catalog.ts`. The page is discovered automatically by the dev server
 and production build. No package, server, or workflow changes are needed.
 
@@ -43,6 +43,22 @@ Keep experiment-specific modules and assets in the experiment folder. Use
 relative URLs for navigation and assets. Files loaded at runtime belong in that
 experiment's `public/` folder; for example, `public/audio/example.ogg` is served
 as `./audio/example.ogg` from that experiment page.
+
+## Install and use offline
+
+Open the production launcher online and wait for **Available offline**. Use the
+browser's install option, or **Add to Home Screen** from the Safari share menu
+on iPhone. Open the installed launcher online once and wait for the same status
+there before taking it offline.
+
+The launcher saves a copy of the deployed catalog and its bundled files on the
+device. Online refreshes check for the latest files. Offline, it uses the last
+complete saved copy. Experiments can keep progress and settings in their own
+browser storage, which is separate from those files. Features that need an
+external service still need a connection.
+
+Offline support is enabled in production and `bun run preview`. Preview uses
+port 3001 by default to keep its offline copy separate from dev on port 3000.
 
 ## Validate
 

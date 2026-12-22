@@ -1,4 +1,5 @@
 export interface Experiment {
+	readonly kind: 'game' | 'app';
 	readonly title: string;
 	readonly href: string;
 	readonly description: string;

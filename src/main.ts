@@ -1,29 +1,63 @@
-import { experiments } from './catalog';
+import { experiments, type Experiment } from './catalog';
 
-const list = document.querySelector<HTMLUListElement>('#experiments');
-const count = document.querySelector<HTMLElement>('#experiment-count');
-const emptyState = document.querySelector<HTMLElement>('#empty-state');
+const renderCollection = function(kind: Experiment['kind'], id: string): void {
+	const list = document.getElementById(id);
+	const emptyState = document.getElementById(`${id}-empty`);
+	if (!list || !emptyState) throw new Error(`Launcher collection is missing: ${id}`);
 
-if (!list || !count || !emptyState) throw new Error('Launcher elements are missing.');
+	for (const experiment of experiments) {
+		if (experiment.kind !== kind) continue;
+		const item = document.createElement('li');
+		item.className = 'experiment-card';
 
-count.textContent = `${experiments.length} ${experiments.length === 1 ? 'project' : 'projects'}`;
-emptyState.hidden = experiments.length > 0;
+		const link = document.createElement('a');
+		link.className = 'experiment-link';
+		link.href = experiment.href;
 
-for (const experiment of experiments) {
-	const item = document.createElement('li');
-	item.className = 'experiment-card';
+		const title = document.createElement('h3');
+		title.textContent = experiment.title;
 
-	const link = document.createElement('a');
-	link.className = 'experiment-link';
-	link.href = experiment.href;
+		const description = document.createElement('p');
+		description.textContent = experiment.description;
 
-	const title = document.createElement('h3');
-	title.textContent = experiment.title;
+		link.append(title, description);
+		item.append(link);
+		list.append(item);
+	}
 
-	const description = document.createElement('p');
-	description.textContent = experiment.description;
+	list.hidden = list.childElementCount === 0;
+	emptyState.hidden = !list.hidden;
+};
 
-	link.append(title, description);
-	item.append(link);
-	list.append(item);
+renderCollection('game', 'games');
+renderCollection('app', 'apps');
+
+const prepareOffline = async function(status: HTMLElement): Promise<void> {
+	status.hidden = false;
+	status.textContent = 'Saving for offline use…';
+	try {
+		const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+		if (!registration.active) {
+			const worker = registration.installing ?? registration.waiting;
+			if (!worker) throw new Error('Offline worker did not start');
+			await new Promise<void>(function(resolve, reject) {
+				const onStateChange = function(): void {
+					if (worker.state !== 'activated' && worker.state !== 'redundant') return;
+					worker.removeEventListener('statechange', onStateChange);
+					if (worker.state === 'activated') resolve();
+					else reject(new Error('Offline download failed'));
+				};
+				worker.addEventListener('statechange', onStateChange);
+				onStateChange();
+			});
+		}
+		status.textContent = 'Available offline';
+	} catch {
+		status.textContent = 'Offline copy unavailable. Refresh to try again.';
+	}
+};
+
+const offlineStatus = document.getElementById('offline-status');
+if (offlineStatus && document.documentElement.hasAttribute('data-offline') && 'serviceWorker' in navigator) {
+	void prepareOffline(offlineStatus);
 }

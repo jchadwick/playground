@@ -60,8 +60,8 @@ export const createDevHandler = async function(root: string): Promise<(request: 
 	};
 };
 
-export const serverPort = function(): number {
-	const port = Number(Bun.env['PORT'] ?? '3000');
+export const serverPort = function(defaultPort = 3000): number {
+	const port = Number(Bun.env['PORT'] ?? defaultPort);
 	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer from 1 to 65535.');
 	return port;
 };

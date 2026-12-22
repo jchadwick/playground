@@ -14,17 +14,21 @@
 				<p class="eyebrow">Jess Chadwick · Workshop</p>
 				<h1>Playground</h1>
 				<p class="intro">Small ideas, made real in the browser.</p>
+				<p id="offline-status" class="muted" role="status" hidden></p>
 			</header>
-			<section aria-labelledby="experiments-heading">
+			<section class="collection" aria-labelledby="games-heading">
 				<div class="section-heading">
-					<h2 id="experiments-heading">Experiments</h2>
-					<p id="experiment-count" class="muted"></p>
+					<h2 id="games-heading">Games</h2>
 				</div>
-				<ul id="experiments" class="experiment-grid"></ul>
-				<p id="empty-state" class="empty-state" hidden>
-					Nothing here yet. Start with <code>templates/basic</code> and add your
-					first experiment.
-				</p>
+				<ul id="games" class="experiment-grid" hidden></ul>
+				<p id="games-empty" class="empty-state">No games yet.</p>
+			</section>
+			<section class="collection" aria-labelledby="apps-heading">
+				<div class="section-heading">
+					<h2 id="apps-heading">Apps</h2>
+				</div>
+				<ul id="apps" class="experiment-grid" hidden></ul>
+				<p id="apps-empty" class="empty-state">No apps yet.</p>
 			</section>
 		</main>
 	</body>
