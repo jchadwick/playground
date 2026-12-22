@@ -208,10 +208,10 @@ let notice: Text | undefined;
 let noticeTime = 0;
 let used = false;
 let openBaysLabel: Text | undefined;
-const departingSlots = new Set<number>();
+const departingVisuals = new Map<number, ParkedVisual>();
 
 const openBayCount = function(): number {
-	return state.slots.filter(function(slot, index) { return slot === null && !departingSlots.has(index); }).length;
+	return state.slots.filter(function(slot) { return slot === null; }).length;
 };
 
 const updateOpenBaysLabel = function(): void {
@@ -224,7 +224,7 @@ const reset = function(): void {
 	job = null;
 	arrivalQueue.length = 0;
 	travelStarts.clear();
-	departingSlots.clear();
+	departingVisuals.clear();
 	paused = false;
 	history = [];
 	used = false;
@@ -243,12 +243,19 @@ const message = function(text: string): void {
 const park = function(busState: ParkedBus, index: number): void {
 	const bay = bays[index];
 	if (bay === undefined) return;
+	const departing = departingVisuals.get(index);
+	const keepBehindDeparting = function(child: Container): void {
+		if (departing?.node.parent === play) play.setChildIndex(child, play.getChildIndex(departing.node));
+	};
 	const node = add(play, vehicleArt(palette[busState.color] ?? palette[0], busState.kind, false), bay, 323);
+	keepBehindDeparting(node);
 	node.angle = -18;
 	node.scale.set(.84 * (busState.kind === 'taxi' ? .68 : busState.kind === 'car' ? .82 : 1));
 	node.alpha = busState.arrived ? 1 : .38;
 	const count = label(play, String(busState.remaining), bay + 9, 360, 17);
+	keepBehindDeparting(count);
 	const status = busState.arrived ? undefined : label(play, 'ON WAY', bay, 292, 11);
+	if (status) keepBehindDeparting(status);
 	parked[index] = status ? { node, count, status } : { node, count };
 };
 
@@ -357,7 +364,7 @@ const undo = function(): void {
 	job = null;
 	arrivalQueue.length = 0;
 	travelStarts.clear();
-	departingSlots.clear();
+	departingVisuals.clear();
 	state = previous.state;
 	used = previous.used;
 	draw();
@@ -410,13 +417,13 @@ const choose = function(busState: Vehicle): void {
 		if (!job) run(240, function(progress) { node.x = busState.x + Math.sin(6 * Math.PI * progress) * 4; }, function() { node.x = busState.x; });
 		return;
 	}
-	if (!state.slots.some(function(slot, index) { return slot === null && !departingSlots.has(index); })) {
+	if (!state.slots.some(function(slot) { return slot === null; })) {
 		return message('All bays are reserved');
 	}
 	if (!state.pending.length) remember();
 	if (notice) notice.visible = false;
 	const start = { x: node.x, y: node.y };
-	const result = dispatch(state, busState.id, departingSlots);
+	const result = dispatch(state, busState.id);
 	if (result.type !== 'reserved') return message(result.type === 'full' ? 'All bays are reserved' : 'That bus is unavailable');
 	arrivalQueue.push(result.vehicle.id);
 	const bay = bays[result.slot];
@@ -431,6 +438,7 @@ const choose = function(busState: Vehicle): void {
 	}
 	if (node.parent) node.parent.removeChild(node);
 	play.addChild(node);
+	node.alpha = job ? .55 : 1;
 	vehicles.set(result.vehicle.id, node);
 	travelStarts.set(result.vehicle.id, start);
 	if (!job) startArrival();
@@ -454,6 +462,7 @@ const startArrival = function(): void {
 		return animate(events);
 	}
 	const vehicleScale = node.scale.x;
+	node.alpha = 1;
 	run(300, function(progress) {
 		node.position.set(lerp(start.x, bay, progress ** 2), lerp(start.y, 323, progress ** 2));
 		node.scale.set(vehicleScale * (1 - .16 * progress));
@@ -483,7 +492,10 @@ const lerp = function(start: number, end: number, amount: number): number {
 
 const animate = function(events: GameEvent[]): void {
 	for (const event of events) {
-		if (event.type === 'leave') departingSlots.add(event.slot);
+		if (event.type === 'leave' && !departingVisuals.has(event.slot)) {
+			const visual = parked[event.slot];
+			if (visual) departingVisuals.set(event.slot, visual);
+		}
 	}
 	updateOpenBaysLabel();
 	const event = events.shift();
@@ -535,9 +547,9 @@ const animate = function(events: GameEvent[]): void {
 			next();
 		});
 	} else {
-		const visual = parked[slot];
+		const visual = departingVisuals.get(slot) ?? parked[slot];
 		if (!visual) {
-			departingSlots.delete(slot);
+			departingVisuals.delete(slot);
 			updateOpenBaysLabel();
 			return next();
 		}
@@ -547,7 +559,9 @@ const animate = function(events: GameEvent[]): void {
 			visual.node.angle = -18 - 72 * Math.min(1, progress * 3);
 		}, function() {
 			visual.node.destroy();
-			departingSlots.delete(slot);
+			visual.count.destroy();
+			if (visual.status) visual.status.destroy();
+			departingVisuals.delete(slot);
 			updateOpenBaysLabel();
 			next();
 		});

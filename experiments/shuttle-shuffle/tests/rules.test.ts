@@ -134,7 +134,7 @@ test('Seventy levels use three bays through level 30, then two', function() {
 	for (let level = 31; level <= 70; level++) expect(create(level).slots).toHaveLength(2);
 });
 
-test('Dispatch reserves slots immediately, rejects duplicate/full taps, and resolves arrivals in tap order', function() {
+test('Dispatch reserves slots immediately during loading and resolves arrivals in tap order', function() {
 	const available = [0, 1, 2, 3, 4].map(function(id) { return { id, color: id, x: id * 140, y: 0, angle: 0, kind: 'taxi' as const }; });
 	const state: GameState = {
 		buses: available.slice(), slots: [null, null, null],
@@ -161,27 +161,6 @@ test('Dispatch reserves slots immediately, rejects duplicate/full taps, and reso
 	expect(state.queue).toEqual([]);
 	expect(state.slots.every(function(bus) { return bus === null; })).toBe(true);
 	expect(state.status).toBe('won');
-});
-
-test('Dispatch skips bays whose departure animation is still running', function() {
-	const state: GameState = {
-		buses: [{ id: 1, color: 1, x: 0, y: 0, angle: 0, kind: 'taxi' }],
-		slots: [null, null], queue: [1, 1, 1, 1], pending: [], status: 'playing',
-	};
-	const result = dispatch(state, 1, new Set([0]));
-	expect(result).toMatchObject({ type: 'reserved', slot: 1 });
-	expect(state.slots[0]).toBeNull();
-	expect(state.slots[1]?.id).toBe(1);
-});
-
-test('Dispatch reports full when every empty bay is visually departing', function() {
-	const state: GameState = {
-		buses: [{ id: 1, color: 1, x: 0, y: 0, angle: 0, kind: 'taxi' }],
-		slots: [null], queue: [1, 1, 1, 1], pending: [], status: 'playing',
-	};
-	expect(dispatch(state, 1, new Set([0]))).toEqual({ type: 'full' });
-	expect(state.buses).toHaveLength(1);
-	expect(state.pending).toEqual([]);
 });
 
 test('Hint is unavailable when all bays are reserved or full', function() {

@@ -264,12 +264,12 @@ const board = function(state: GameState, events: GameEvent[]): GameEvent[] {
 };
 
 /** Reserve a bay synchronously. The reservation is final immediately, while arrival/boarding is deferred. */
-export const dispatch = function(state: GameState, id: number, unavailableSlots: ReadonlySet<number> = new Set()): DispatchResult {
+export const dispatch = function(state: GameState, id: number): DispatchResult {
 	if (state.status !== 'playing') return { type: 'unavailable' };
 	const vehicle = state.buses.find(function(candidate) { return candidate.id === id; });
 	if (!vehicle) return { type: 'unavailable' };
 	if (blocked(state, id)) return { type: 'blocked', vehicle };
-	const slot = state.slots.findIndex(function(bus, index) { return bus === null && !unavailableSlots.has(index); });
+	const slot = state.slots.indexOf(null);
 	if (slot < 0) return { type: 'full' };
 	const capacity = vehicleCapacity[vehicle.kind];
 	state.buses.splice(state.buses.indexOf(vehicle), 1);
