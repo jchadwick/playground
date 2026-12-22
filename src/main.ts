@@ -1,5 +1,12 @@
 import { experiments, type Experiment } from './catalog';
 
+const refreshMarker = '__playground_reset';
+const currentUrl = new URL(location.href);
+if (currentUrl.searchParams.has(refreshMarker)) {
+	currentUrl.searchParams.delete(refreshMarker);
+	history.replaceState(null, '', currentUrl);
+}
+
 const renderCollection = function(kind: Experiment['kind'], id: string): void {
 	const list = document.getElementById(id);
 	const emptyState = document.getElementById(`${id}-empty`);
@@ -58,6 +65,34 @@ const prepareOffline = async function(status: HTMLElement): Promise<void> {
 };
 
 const offlineStatus = document.getElementById('offline-status');
-if (offlineStatus && document.documentElement.hasAttribute('data-offline') && 'serviceWorker' in navigator) {
+const resetButton = document.getElementById('offline-reset');
+const resetOfflineCopy = async function(button: HTMLButtonElement, status: HTMLElement): Promise<void> {
+	button.disabled = true;
+	status.hidden = false;
+	status.textContent = 'Clearing the offline copy…';
+	try {
+		const pageScope = new URL('./', location.href).href;
+		const registration = await navigator.serviceWorker.getRegistration(pageScope);
+		if (registration) await registration.unregister();
+
+		const cacheScope = registration?.scope ?? pageScope;
+		const cachePrefix = `playground:${cacheScope}:`;
+		const cacheNames = (await caches.keys()).filter(name => name.startsWith(cachePrefix));
+		await Promise.all(cacheNames.map(name => caches.delete(name)));
+
+		const freshUrl = new URL(location.href);
+		freshUrl.searchParams.set(refreshMarker, Date.now().toString());
+		location.replace(freshUrl.href);
+	} catch {
+		status.textContent = 'Could not reset the offline copy. Try again.';
+		button.disabled = false;
+	}
+};
+
+if (offlineStatus && resetButton instanceof HTMLButtonElement && document.documentElement.hasAttribute('data-offline') && 'serviceWorker' in navigator) {
+	resetButton.hidden = false;
+	resetButton.addEventListener('click', function() {
+		void resetOfflineCopy(resetButton, offlineStatus);
+	});
 	void prepareOffline(offlineStatus);
 }
