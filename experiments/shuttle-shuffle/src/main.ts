@@ -340,8 +340,10 @@ const updateQueueScroll = function(delta: number): void {
 };
 
 const drawQueue = function(): void {
-	if (!queueLayer || !queueMask) return;
-	for (const child of queueLayer.removeChildren()) child.destroy({ children: true });
+	const layer = queueLayer;
+	const mask = queueMask;
+	if (!layer || !mask) return;
+	for (const child of layer.removeChildren()) child.destroy({ children: true });
 	vehicleCards = new Map();
 	const activeArrivals = new Map([...vehicles].filter(function([id]) { return arrivalMotions.has(id); }));
 	vehicles = activeArrivals;
@@ -353,15 +355,15 @@ const drawQueue = function(): void {
 	const rows = Math.ceil(state.buses.length / layout.columns);
 	maximumQueueScroll = Math.max(0, rows * pitchY - gapY - availableHeight);
 	queueScroll = clamp(queueScroll, 0, maximumQueueScroll);
-	queueMask.clear().rect(layout.left, layout.gridTop, layout.right - layout.left, availableHeight).fill(0xffffff);
-	queueLayer.y = -queueScroll;
+	mask.clear().rect(layout.left, layout.gridTop, layout.right - layout.left, availableHeight).fill(0xffffff);
+	layer.y = -queueScroll;
 	state.buses.forEach(function(busState, index) {
 		const row = Math.floor(index / layout.columns);
 		const column = index % layout.columns;
 		const rowWidth = Math.min(layout.columns, state.buses.length - row * layout.columns) * pitchX - gapX;
-		const x = (layout.width - rowWidth) / 2 + column * pitchX + (layout.cardWidth + gapX) / 2;
+		const x = (layout.width - rowWidth) / 2 + column * pitchX + layout.cardWidth / 2;
 		const y = layout.gridTop + row * pitchY + layout.cardHeight / 2;
-		const card = add(queueLayer as Container, new Container(), x, y);
+		const card = add(layer, new Container(), x, y);
 		const cardBg = add(card, new Graphics());
 		cardBg.roundRect(-layout.cardWidth / 2, -layout.cardHeight / 2, layout.cardWidth, layout.cardHeight, 13)
 			.fill({ color: blocked(state, busState.id) ? 0xdce8f2 : 0xffffff, alpha: .9 })
@@ -553,6 +555,9 @@ const choose = function(busState: Vehicle): void {
 	const node = vehicles.get(busState.id);
 	const card = vehicleCards.get(busState.id);
 	if (!node || !card) return;
+	if (!state.slots.some(function(slot) { return slot === null; })) {
+		return message('All bays are reserved');
+	}
 	if (blocked(state, busState.id)) {
 		breakStreak();
 		message('Another bus is in the way');
@@ -561,9 +566,6 @@ const choose = function(busState: Vehicle): void {
 			run(240, function(progress) { card.x = cardX + Math.sin(6 * Math.PI * progress) * 4; }, function() { card.x = cardX; });
 		}
 		return;
-	}
-	if (!state.slots.some(function(slot) { return slot === null; })) {
-		return message('All bays are reserved');
 	}
 	if (!state.pending.length) remember();
 	if (notice) notice.visible = false;
