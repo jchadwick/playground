@@ -265,7 +265,7 @@ const board = function(state: GameState, events: GameEvent[]): GameEvent[] {
 
 /** Reserve a bay synchronously. The reservation is final immediately, while arrival/boarding is deferred. */
 export const dispatch = function(state: GameState, id: number): DispatchResult {
-	if (state.status !== 'playing') return { type: 'unavailable' };
+	if (state.status === 'lost') return { type: 'unavailable' };
 	const vehicle = state.buses.find(function(candidate) { return candidate.id === id; });
 	if (!vehicle) return { type: 'unavailable' };
 	if (blocked(state, id)) return { type: 'blocked', vehicle };
@@ -275,6 +275,7 @@ export const dispatch = function(state: GameState, id: number): DispatchResult {
 	state.buses.splice(state.buses.indexOf(vehicle), 1);
 	state.slots[slot] = { ...vehicle, capacity, remaining: capacity, arrived: false };
 	state.pending.push(vehicle.id);
+	state.status = 'playing';
 	return { type: 'reserved', vehicle, slot, capacity };
 };
 

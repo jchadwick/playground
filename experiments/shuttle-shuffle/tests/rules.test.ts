@@ -163,6 +163,16 @@ test('Dispatch reserves slots immediately during loading and resolves arrivals i
 	expect(state.status).toBe('won');
 });
 
+test('Dispatch accepts a vehicle during the final boarding animation when a bay remains open', function() {
+	const state: GameState = {
+		buses: [{ id: 1, color: 1, x: 0, y: 0, angle: 0, kind: 'taxi' }],
+		slots: [null], queue: [], pending: [], status: 'won',
+	};
+	expect(dispatch(state, 1).type).toBe('reserved');
+	expect(state.status).toBe('playing');
+	expect(state.pending).toEqual([1]);
+});
+
 test('Hint is unavailable when all bays are reserved or full', function() {
 	const pendingState: GameState = {
 		buses: [{ id: 1, color: 1, x: 0, y: 0, angle: 0, kind: 'bus' }], slots: [null], queue: [1], pending: [], status: 'playing',

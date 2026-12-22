@@ -209,6 +209,8 @@ let noticeTime = 0;
 let used = false;
 let openBaysLabel: Text | undefined;
 const departingVisuals = new Map<number, ParkedVisual>();
+const arrivalMotions = new Map<number, AnimationJob>();
+const arrivedVehicles = new Set<number>();
 
 const openBayCount = function(): number {
 	return state.slots.filter(function(slot) { return slot === null; }).length;
@@ -222,8 +224,8 @@ const updateOpenBaysLabel = function(): void {
 
 const reset = function(): void {
 	job = null;
-	arrivalQueue.length = 0;
-	travelStarts.clear();
+	arrivalMotions.clear();
+	arrivedVehicles.clear();
 	departingVisuals.clear();
 	paused = false;
 	history = [];
@@ -362,8 +364,8 @@ const undo = function(): void {
 	if (!previous) return message('No moves to undo');
 	breakStreak();
 	job = null;
-	arrivalQueue.length = 0;
-	travelStarts.clear();
+	arrivalMotions.clear();
+	arrivedVehicles.clear();
 	departingVisuals.clear();
 	state = previous.state;
 	used = previous.used;
@@ -375,7 +377,7 @@ const remember = function(): void {
 };
 
 const sort = function(): void {
-	if (job || used) return;
+	if (job || arrivalMotions.size || used) return;
 	if (!state.slots.some(Boolean)) return message('Park a bus first');
 	breakStreak();
 	remember();
@@ -407,7 +409,7 @@ const hint = function(): void {
 };
 
 const choose = function(busState: Vehicle): void {
-	if (paused || state.status !== 'playing') return;
+	if (paused) return;
 	if (state.pending.includes(busState.id)) return;
 	const node = vehicles.get(busState.id);
 	if (!node) return;
@@ -425,7 +427,6 @@ const choose = function(busState: Vehicle): void {
 	const start = { x: node.x, y: node.y };
 	const result = dispatch(state, busState.id);
 	if (result.type !== 'reserved') return message(result.type === 'full' ? 'All bays are reserved' : 'That bus is unavailable');
-	arrivalQueue.push(result.vehicle.id);
 	const bay = bays[result.slot];
 	if (bay === undefined) return;
 	const reservation = state.slots[result.slot];
@@ -438,48 +439,49 @@ const choose = function(busState: Vehicle): void {
 	}
 	if (node.parent) node.parent.removeChild(node);
 	play.addChild(node);
-	node.alpha = job ? .55 : 1;
+	node.alpha = 1;
 	vehicles.set(result.vehicle.id, node);
-	travelStarts.set(result.vehicle.id, start);
-	if (!job) startArrival();
+	beginArrival(result.vehicle.id, result.slot, start);
 };
 
-const arrivalQueue: number[] = [];
-const travelStarts = new Map<number, { readonly x: number; readonly y: number }>();
-
-const startArrival = function(): void {
-	if (job || !arrivalQueue.length) return draw();
-	const id = arrivalQueue[0];
-	if (id === undefined) return draw();
+const beginArrival = function(id: number, slot: number, start: { readonly x: number; readonly y: number }): void {
 	const node = vehicles.get(id);
-	const start = travelStarts.get(id);
-	const slot = state.slots.findIndex(function(item) { return item?.id === id; });
 	const bay = bays[slot];
-	if (!node || !start || bay === undefined) {
-		arrivalQueue.shift();
-		travelStarts.delete(id);
-		const events = resolveNext(state).filter(function(event) { return event.type !== 'park'; });
-		return animate(events);
+	if (!node || bay === undefined) {
+		arrivedVehicles.add(id);
+		return resolveArrival();
 	}
 	const vehicleScale = node.scale.x;
-	node.alpha = 1;
-	run(300, function(progress) {
-		node.position.set(lerp(start.x, bay, progress ** 2), lerp(start.y, 323, progress ** 2));
-		node.scale.set(vehicleScale * (1 - .16 * progress));
-	}, function() {
-		node.destroy();
-		vehicles.delete(id);
-		travelStarts.delete(id);
-		arrivalQueue.shift();
-		const visual = parked[slot];
-		if (visual) {
-			visual.node.alpha = 1;
-			if (visual.status) visual.status.visible = false;
-		}
-		const events = resolveNext(state).filter(function(event) { return event.type !== 'park'; });
-		if (hasLost(state)) breakStreak();
-		animate(events);
+	arrivalMotions.set(id, {
+		ms: 300,
+		elapsed: 0,
+		frame(progress) {
+			node.position.set(lerp(start.x, bay, progress ** 2), lerp(start.y, 323, progress ** 2));
+			node.scale.set(vehicleScale * (1 - .16 * progress));
+		},
+		end() {
+			node.destroy();
+			vehicles.delete(id);
+			const visual = parked[slot];
+			if (visual) {
+				visual.node.alpha = 1;
+				if (visual.status) visual.status.visible = false;
+			}
+			arrivedVehicles.add(id);
+			resolveArrival();
+		},
 	});
+};
+
+const resolveArrival = function(): void {
+	if (job) return;
+	const id = state.pending[0];
+	if (id === undefined) return draw();
+	if (!arrivedVehicles.has(id)) return;
+	arrivedVehicles.delete(id);
+	const events = resolveNext(state).filter(function(event) { return event.type !== 'park'; });
+	if (hasLost(state)) breakStreak();
+	animate(events);
 };
 
 const run = function(ms: number, frame: (progress: number) => void, end: () => void): void {
@@ -499,7 +501,7 @@ const animate = function(events: GameEvent[]): void {
 	}
 	updateOpenBaysLabel();
 	const event = events.shift();
-	if (!event) return startArrival();
+	if (!event) return resolveArrival();
 	const { type, bus: busState, slot, count } = event;
 	const next = function(): void { animate(events); };
 	if (type === 'park') {
@@ -571,6 +573,15 @@ const animate = function(events: GameEvent[]): void {
 const tick = function(milliseconds: number): void {
 	if (paused) return;
 	if (noticeTime > 0 && (noticeTime -= milliseconds) <= 0 && notice) notice.visible = false;
+	for (const [id, activeMotion] of arrivalMotions) {
+		const delta = Math.min(milliseconds, activeMotion.ms - activeMotion.elapsed);
+		activeMotion.elapsed += delta;
+		activeMotion.frame(activeMotion.elapsed / activeMotion.ms);
+		if (activeMotion.elapsed >= activeMotion.ms) {
+			arrivalMotions.delete(id);
+			activeMotion.end();
+		}
+	}
 	while (job && milliseconds > 0) {
 		const activeJob = job;
 		const delta = Math.min(milliseconds, activeJob.ms - activeJob.elapsed);
@@ -580,9 +591,9 @@ const tick = function(milliseconds: number): void {
 		if (activeJob.elapsed >= activeJob.ms) {
 			job = null;
 			activeJob.end();
-			if (!job && arrivalQueue.length) startArrival();
 		}
 	}
+	if (!job) resolveArrival();
 };
 
 draw();
