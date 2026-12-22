@@ -51,6 +51,11 @@ bun run check       # tests, typecheck, lint, production build
 bun run preview     # serve dist/ after building
 ```
 
+For a deeper pass, explicitly invoke `$doctor` in your prompt. For example:
+
+- `$doctor review my-game for bugs`
+- `$doctor fix my-game freezing after I restart a level`
+
 ## Publishing
 
 GitHub Actions runs checks on pull requests and pushes to `main`. A successful
