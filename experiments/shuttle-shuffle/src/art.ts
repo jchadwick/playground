@@ -1,5 +1,4 @@
 import { Graphics } from 'pixi.js';
-import type { VehicleKind } from './rules';
 
 const buses = new Map<number, Graphics>();
 const riders = new Map<number, Graphics>();
@@ -19,42 +18,6 @@ export const bus = function(color: number, arrow = true): Graphics {
 		buses.set(key, graphic);
 	}
 	return graphic.clone(false);
-};
-
-export const vehicle = function(color: number, kind: VehicleKind, arrow = true): Graphics {
-	if (kind === 'bus') return bus(color, arrow);
-	const g = new Graphics();
-	const dark = mix(color, 0x1d103a, .56);
-	const glass = 0x8ed2e8;
-	g.ellipse(2, 8, 20, 38).fill({ color: 0x252043, alpha: .24 });
-	for (const x of [-18, 14]) {
-		for (const y of [-24, 16]) g.roundRect(x, y, 5, 12, 2).fill(0x25243b);
-	}
-	g.roundRect(-16, -35, 32, 70, 11).fill(dark);
-	g.roundRect(-14.5, -33, 29, 66, 10).fill(color);
-	g.roundRect(-11, -26, 22, 18, 7).fill(0x28445e);
-	g.roundRect(-9.5, -24, 19, 14, 5).fill(glass);
-	g.roundRect(-11, 10, 22, 14, 5).fill(0x28445e);
-	g.roundRect(-9.5, 11.5, 19, 11).fill(glass);
-	g.roundRect(-13, -3, 26, 3, 1.5).fill(dark);
-	g.roundRect(-12, -32, 5, 2, 1).fill(0xfff0b2);
-	g.roundRect(7, -32, 5, 2, 1).fill(0xfff0b2);
-	g.roundRect(-12, 29, 5, 2, 1).fill(0xff4758);
-	g.roundRect(7, 29, 5, 2, 1).fill(0xff4758);
-	if (kind === 'taxi') {
-		g.roundRect(-8, -11, 16, 8, 2).fill(0xffd43a).stroke({ color: 0x4e3b23, width: 1 });
-		g.roundRect(-13, 2, 3, 7, 1).fill(0xfff1b6);
-		g.roundRect(-8, 2, 3, 7, 1).fill(0x28243b);
-		g.roundRect(-3, 2, 3, 7, 1).fill(0xfff1b6);
-		g.roundRect(2, 2, 3, 7, 1).fill(0x28243b);
-		g.roundRect(7, 2, 3, 7, 1).fill(0xfff1b6);
-		g.roundRect(12, 2, 3, 7, 1).fill(0x28243b);
-	}
-	if (arrow) {
-		const points = [0, -19, 7, -11, 3, -11, 3, 0, -3, 0, -3, -11, -7, -11];
-		g.poly(points).fill(0xffffff).stroke({ width: 1, color: 0x35405c, join: 'round' });
-	}
-	return g;
 };
 
 const drawBus = function(color: number, arrow: boolean): Graphics {

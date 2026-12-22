@@ -7,16 +7,10 @@ export interface Vehicle {
 	readonly y: number;
 	readonly angle: number;
 	readonly color: number;
-	readonly kind: VehicleKind;
 }
 
-export type VehicleKind = 'taxi' | 'car' | 'bus';
-export const vehicleCapacity: Readonly<Record<VehicleKind, number>> = { taxi: 4, car: 8, bus: 12 };
-
 export interface ParkedBus extends Vehicle {
-	readonly capacity: number;
 	remaining: number;
-	arrived: boolean;
 }
 
 export type GameStatus = 'playing' | 'won' | 'lost';
@@ -25,15 +19,8 @@ export interface GameState {
 	buses: Vehicle[];
 	slots: Array<ParkedBus | null>;
 	queue: number[];
-	pending: number[];
 	status: GameStatus;
 }
-
-export type DispatchResult =
-	| { readonly type: 'reserved'; readonly vehicle: Vehicle; readonly slot: number; readonly capacity: number }
-	| { readonly type: 'blocked'; readonly vehicle: Vehicle }
-	| { readonly type: 'full' }
-	| { readonly type: 'unavailable' };
 
 export interface GameEvent {
 	readonly type: 'park' | 'board' | 'leave';
@@ -47,7 +34,6 @@ interface LevelConfig {
 	readonly input: string;
 	readonly seed: number;
 	readonly group: number;
-	readonly slots?: number;
 	readonly limit?: number;
 }
 
@@ -81,6 +67,7 @@ interface DraftVehicle {
 const levels: readonly LevelConfig[] = levelsData;
 const layouts: Readonly<Record<string, LayoutTemplate>> = layoutsData;
 export const levelCount = levels.length;
+const seats = 12;
 const radians = Math.PI / 180;
 
 const configFor = function(level: number): LevelConfig | undefined {
@@ -180,8 +167,7 @@ export const create = function(level: number): GameState {
 	const config = configFor(level);
 	if (!config) throw new Error(`Invalid level configuration: ${level}`);
 	const template = layouts[config.layout];
-	if (!template || !Number.isInteger(config.group) || config.group < 1 || config.group > 4 || !Number.isInteger(config.seed)
-		|| (config.slots !== undefined && (!Number.isInteger(config.slots) || config.slots < 2 || config.slots > 4))) {
+	if (!template || !Number.isInteger(config.group) || config.group < 1 || config.group > 4 || !Number.isInteger(config.seed)) {
 		throw new Error(`Invalid level configuration: ${level}`);
 	}
 	const { group, limit } = config;
@@ -193,7 +179,6 @@ export const create = function(level: number): GameState {
 	const buses = createLayout(template, limit, random);
 	const pending = buses.slice();
 	const colors: number[] = [];
-	const departureOrder: DraftVehicle[] = [];
 	const queue: number[] = [];
 	while (pending.length) {
 		const choices: Array<{ bus: DraftVehicle; angle: number }> = [];
@@ -212,7 +197,6 @@ export const create = function(level: number): GameState {
 		const { bus, angle } = choice;
 		pending.splice(pending.indexOf(bus), 1);
 		bus.angle = angle;
-		departureOrder.push(bus);
 		const palette = [0, 1, 2, 3, 4].filter(function(color) { return !colors.slice(-3).includes(color); });
 		const color = palette[Math.floor(random() * palette.length)];
 		if (color === undefined) throw new Error('No available bus colors');
@@ -222,30 +206,21 @@ export const create = function(level: number): GameState {
 	const vehicles = buses.map(function(bus): Vehicle {
 		const color = bus.color;
 		if (color === undefined) throw new Error('Missing vehicle color');
-		const kind: VehicleKind = level <= 20 || level >= 53 ? 'bus' : level <= 35 ? 'taxi' : 'car';
-		return { ...bus, color, kind };
+		return { ...bus, color };
 	});
-	const byId = new Map(vehicles.map(function(vehicle) { return [vehicle.id, vehicle] as const; }));
-	const orderedVehicles = departureOrder.map(function(vehicle) {
-		const result = byId.get(vehicle.id);
-		if (!result) throw new Error('Missing generated vehicle');
-		return result;
-	});
-	for (let i = 0; i < orderedVehicles.length; i += group) {
-		const wave = orderedVehicles.slice(i, i + group);
+	for (let i = 0; i < colors.length; i += group) {
+		const wave = colors.slice(i, i + group);
 		const reversed = wave.slice().reverse();
-		for (const vehicle of [...wave, ...reversed]) {
-			queue.push(...Array(vehicleCapacity[vehicle.kind] / 2).fill(vehicle.color));
-		}
+		for (const color of [...wave, ...reversed]) queue.push(...Array(seats / 2).fill(color));
 	}
-	return { buses: vehicles, slots: Array(config.slots ?? 3).fill(null), queue, pending: [], status: 'playing' };
+	return { buses: vehicles, slots: Array(4).fill(null), queue, status: 'playing' };
 };
 
 const board = function(state: GameState, events: GameEvent[]): GameEvent[] {
 	while (state.queue.length) {
 		const color = state.queue[0];
 		if (color === undefined) break;
-		const slot = state.slots.findIndex(function(bus) { return bus?.arrived && bus.color === color; });
+		const slot = state.slots.findIndex(function(bus) { return bus?.color === color; });
 		if (slot < 0) break;
 		const bus = state.slots[slot];
 		if (!bus) break;
@@ -259,53 +234,25 @@ const board = function(state: GameState, events: GameEvent[]): GameEvent[] {
 			events.push({ type: 'leave', bus, slot, count: 0 });
 		}
 	}
-	state.status = !state.queue.length ? 'won' : !state.pending.length && state.slots.every(Boolean) ? 'lost' : 'playing';
+	state.status = !state.queue.length ? 'won' : state.slots.every(Boolean) ? 'lost' : 'playing';
 	return events;
 };
 
-/** Reserve a bay synchronously. The reservation is final immediately, while arrival/boarding is deferred. */
-export const dispatch = function(state: GameState, id: number): DispatchResult {
-	if (state.status === 'lost') return { type: 'unavailable' };
-	const vehicle = state.buses.find(function(candidate) { return candidate.id === id; });
-	if (!vehicle) return { type: 'unavailable' };
-	if (blocked(state, id)) return { type: 'blocked', vehicle };
-	const slot = state.slots.indexOf(null);
-	if (slot < 0) return { type: 'full' };
-	const capacity = vehicleCapacity[vehicle.kind];
-	state.buses.splice(state.buses.indexOf(vehicle), 1);
-	state.slots[slot] = { ...vehicle, capacity, remaining: capacity, arrived: false };
-	state.pending.push(vehicle.id);
-	state.status = 'playing';
-	return { type: 'reserved', vehicle, slot, capacity };
-};
-
-/** Resolve the oldest reserved vehicle after its travel animation finishes. */
-export const resolveNext = function(state: GameState): GameEvent[] {
-	const id = state.pending.shift();
-	if (id === undefined) return [];
-	const slot = state.slots.findIndex(function(bus) { return bus?.id === id; });
-	const bus = state.slots[slot];
-	if (!bus || slot < 0) return [];
-	bus.arrived = true;
-	return board(state, [{ type: 'park', bus: { ...bus }, slot, count: 0 }]);
-};
-
 export const move = function(state: GameState, id: number): GameEvent[] {
-	if (state.pending.length) return [];
 	const slot = state.slots.indexOf(null);
-	const vehicle = state.buses.find(function(candidate) { return candidate.id === id; });
+	const index = state.buses.findIndex(function(bus) { return bus.id === id; });
+	const vehicle = state.buses[index];
 	if (state.status !== 'playing' || slot < 0 || !vehicle || blocked(state, id)) return [];
-	state.buses.splice(state.buses.indexOf(vehicle), 1);
-	const capacity = vehicleCapacity[vehicle.kind];
-	const parked: ParkedBus = { ...vehicle, capacity, remaining: capacity, arrived: true };
-	state.slots[slot] = parked;
-	return board(state, [{ type: 'park', bus: { ...parked }, slot, count: 0 }]);
+	state.buses.splice(index, 1);
+	const bus: ParkedBus = { ...vehicle, remaining: seats };
+	state.slots[slot] = bus;
+	return board(state, [{ type: 'park', bus: { ...bus }, slot, count: 0 }]);
 };
 
 export const arrange = function(state: GameState): GameEvent[] {
 	const priority: number[] = [];
 	for (const bus of state.slots) {
-		if (!bus || !bus.arrived) continue;
+		if (!bus) continue;
 		for (let i = 0; i < bus.remaining; i++) {
 			const index = state.queue.indexOf(bus.color);
 			if (index < 0) break;
@@ -318,7 +265,7 @@ export const arrange = function(state: GameState): GameEvent[] {
 };
 
 export const hintBus = function(state: GameState): Vehicle | undefined {
-	if (state.status !== 'playing' || state.pending.length || !state.slots.includes(null)) return undefined;
+	if (state.status !== 'playing') return undefined;
 	const legal = function(current: GameState): Vehicle[] {
 		return current.buses.filter(function(bus) { return !blocked(current, bus.id); })
 			.sort(function(a, b) { return current.queue.indexOf(a.color) - current.queue.indexOf(b.color); });
@@ -335,7 +282,6 @@ export const hintBus = function(state: GameState): Vehicle | undefined {
 				buses: current.buses.map(function(item) { return { ...item }; }),
 				slots: current.slots.map(function(item) { return item ? { ...item } : null; }),
 				queue: current.queue.slice(),
-				pending: [],
 				status: current.status,
 			};
 			move(next, bus.id);
