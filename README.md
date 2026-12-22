@@ -60,6 +60,11 @@ external service still need a connection.
 Offline support is enabled in production and `bun run preview`. Preview uses
 port 3001 by default to keep its offline copy separate from dev on port 3000.
 
+## Shared capabilities
+
+See [shared capabilities](docs/shared-capabilities.md) for the ready-to-use
+building blocks, including JSON rooms for shared experiment data without login.
+
 ## Validate
 
 ```sh
