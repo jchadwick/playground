@@ -22,13 +22,21 @@ PORT=3001 bun run dev
 
 ## Add an experiment
 
+Choose a starter for the idea:
+
+| Starter | Use it for |
+| --- | --- |
+| `templates/phaser` | 2D games with a ready-to-run Phaser scene |
+| `templates/react` | Interactive web app prototypes |
+| `templates/basic` | Small HTML, CSS, and TypeScript demos |
+
 ```sh
-cp -R templates/basic experiments/my-idea
+cp -R templates/phaser experiments/my-idea
 ```
 
-Update the title in `experiments/my-idea/index.html`, implement the idea in
-`experiments/my-idea/src/main.ts`, and add its title, description, and relative
-link to `src/catalog.ts`. The page is discovered automatically by the dev server
+Update the title in `experiments/my-idea/index.html`, edit the starter code in
+`experiments/my-idea/src/`, and add its title, description, and relative link to
+`src/catalog.ts`. The page is discovered automatically by the dev server
 and production build. No package, server, or workflow changes are needed.
 
 Keep experiment-specific modules and assets in the experiment folder. Use

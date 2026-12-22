@@ -1,0 +1,37 @@
+:root {
+	color-scheme: dark;
+	font-family: system-ui, sans-serif;
+	background: #101625;
+	color: #eff4ff;
+}
+
+body {
+	margin: 0;
+}
+
+main {
+	max-width: 44rem;
+	margin-inline: auto;
+	padding: clamp(1.25rem, 5vw, 4rem);
+}
+
+h1 {
+	margin: 0;
+}
+
+p {
+	color: #b6c4df;
+}
+
+#game {
+	aspect-ratio: 16 / 9;
+	width: 100%;
+	overflow: hidden;
+	border: 1px solid #354363;
+	border-radius: 0.75rem;
+	background: #1a2440;
+}
+
+canvas {
+	display: block;
+}
