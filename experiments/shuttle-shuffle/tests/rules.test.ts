@@ -1,0 +1,93 @@
+import { expect, test } from 'bun:test';
+import { inputLayout } from '../src/inputs';
+import { arrange, blocked, create, hintBus, inputFor, levelCount, move, type GameState } from '../src/rules';
+
+const solve = function(state: GameState, seen = new Set<string>()): boolean {
+	if (state.status !== 'playing') return state.status === 'won';
+	const key = `${state.buses.map(function(bus) { return bus.id; }).join(',')}/${state.queue.length}`;
+	if (seen.has(key)) return false;
+	seen.add(key);
+	for (const bus of state.buses) {
+		if (bus.color !== state.queue[0] || blocked(state, bus.id)) continue;
+		const next = structuredClone(state);
+		const events = move(next, bus.id);
+		const firstEvent = events[0];
+		if (!firstEvent || firstEvent.type !== 'park' || firstEvent.bus.remaining !== 12) return false;
+		const remaining = next.buses.length * 12 + next.slots.reduce(function(total, parkedBus) {
+			return total + (parkedBus?.remaining ?? 0);
+		}, 0);
+		if (next.queue.length !== remaining) return false;
+		if (solve(next, seen)) return true;
+	}
+	return false;
+};
+
+test('Level data maps each puzzle to a passenger route with usable rider positions', function() {
+	expect(levelCount).toBeGreaterThan(0);
+	for (let level = 1; level <= levelCount; level++) {
+		const route = inputFor(level);
+		const layout = inputLayout(route);
+		for (const index of create(level).queue.keys()) {
+			const [x, y] = layout.position(index);
+			expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+		}
+	}
+});
+
+for (let level = 1; level <= levelCount; level++) {
+	test(`Level ${level} fits the lot and has a winning path`, function() {
+		const state = create(level);
+		expect(state).toEqual(create(level));
+		expect(state.buses.length).toBeGreaterThanOrEqual(11);
+		expect(state.buses.length).toBeLessThanOrEqual(18);
+		for (const bus of state.buses) {
+			const angle = bus.angle * Math.PI / 180;
+			const cosine = Math.abs(Math.cos(angle));
+			const sine = Math.abs(Math.sin(angle));
+			expect(Math.abs(bus.x - 210) + 22 * cosine + 44 * sine).toBeLessThanOrEqual(190);
+			expect(Math.abs(bus.y - 561) + 44 * cosine + 22 * sine).toBeLessThanOrEqual(156);
+		}
+		expect(solve(state)).toBe(true);
+	});
+}
+
+test('A blocked or nonexistent bus cannot be dispatched', function() {
+	const state = create(1);
+	expect(move(state, 1)).toEqual([]);
+	expect(move(state, -1)).toEqual([]);
+	expect(state).toEqual(create(1));
+	expect(move(state, 3).map(function(event) { return event.type; })).toEqual(['park', 'board', 'leave']);
+	expect(blocked(state, 2)).toBe(false);
+});
+
+test('Filling the curb loses, then arrange releases all parked vehicles', function() {
+	const state: GameState = {
+		buses: [0, 1, 2, 3, 4].map(function(id) { return { id, color: id, x: id * 60, y: 0, angle: 0 }; }),
+		slots: Array(4).fill(null),
+		status: 'playing',
+		queue: [4, 3, 2, 1, 0].flatMap(function(color) { return Array(12).fill(color); }),
+	};
+	for (let id = 0; id < 4; id++) expect(move(state, id).length).toBe(1);
+	expect(state.status).toBe('lost');
+	expect(move(state, 4)).toEqual([]);
+	expect(arrange(state).length).toBe(8);
+	expect(state.status).toBe('playing');
+	expect(state.slots.every(function(bus) { return !bus; })).toBe(true);
+	move(state, 4);
+	expect(state.status).toBe('won');
+});
+
+test('Following hints wins every level without boosters or undo', function() {
+	for (let level = 1; level <= levelCount; level++) {
+		const state = create(level);
+		while (state.status === 'playing') {
+			const before = structuredClone(state);
+			const bus = hintBus(state);
+			expect(state).toEqual(before);
+			if (!bus) break;
+			expect(move(state, bus.id).length).toBeGreaterThan(0);
+		}
+		expect(state.status).toBe('won');
+		expect(hintBus(state)).toBeUndefined();
+	}
+});

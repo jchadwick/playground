@@ -6,4 +6,11 @@ export interface Experiment {
 }
 
 // Add a page under experiments/<slug>/, then add its launcher details here.
-export const experiments: readonly Experiment[] = [];
+export const experiments: readonly Experiment[] = [
+	{
+		kind: 'game',
+		title: 'Shuttle Shuffle',
+		href: './experiments/shuttle-shuffle/',
+		description: 'Clear a crowded bus lot by matching each bus to the passengers at the front of the line.',
+	},
+];
