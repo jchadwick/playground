@@ -1,5 +1,4 @@
-# Playground
-
+- ALWAYS work on main branch; deployments only happen from the main branch, so committing anywhere else completely negates the concept of "commit early and often for quick deployment"
 - Ship small browser experiments for fast feedback. Make the core experience work and look good. Keep the code simple enough to change in the next round.
 - Keep each experiment portable in `experiments/<slug>/`. Use strict TypeScript and preserve unrelated edits.
 - Give routine changes one quick check of the main behavior. Add tests when they catch a meaningful regression.
