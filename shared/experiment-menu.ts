@@ -1,7 +1,7 @@
 const menuId = 'playground-experiment-menu';
 const styleId = 'playground-experiment-menu-style';
 
-export const installExperimentMenu = function(): (() => void) {
+export const installExperimentMenu = function(options?: HTMLElement): (() => void) {
 	if (document.getElementById(menuId)) return function(): void {};
 
 	const style = document.createElement('style');
@@ -115,6 +115,7 @@ export const installExperimentMenu = function(): (() => void) {
 	restartButton.type = 'button';
 	restartButton.textContent = 'Reload app';
 	restartButton.addEventListener('click', function(): void { window.location.reload(); });
+	if (options) navigation.append(options);
 	navigation.append(homeLink, restartButton);
 	details.append(summary, navigation);
 	details.addEventListener('toggle', function(): void {

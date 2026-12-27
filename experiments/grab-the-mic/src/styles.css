@@ -54,7 +54,7 @@ button:focus-visible {
 	height: 100dvh;
 	min-height: 0;
 	margin: 0 auto;
-	padding: max(3.75rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 3rem) max(0.65rem, env(safe-area-inset-bottom));
+	padding: max(0.65rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 3rem) max(0.65rem, env(safe-area-inset-bottom));
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
@@ -62,6 +62,8 @@ button:focus-visible {
 }
 
 .masthead {
+	min-height: 44px;
+	padding-right: 3.25rem;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -116,7 +118,6 @@ button:focus-visible {
 }
 
 .eyebrow,
-.match-note,
 .round-label,
 .prompt-caption,
 .winner-kicker {
@@ -142,124 +143,44 @@ h1 span {
 	color: var(--coral);
 }
 
-.player-setup {
+.game-options {
+	margin: 0.4rem;
+	padding: 0 0.4rem 0.6rem;
+	border: 0;
+	border-bottom: 1px solid #ffffff29;
+}
+
+.game-options legend {
+	padding: 0 0 0.4rem;
+	color: var(--cyan);
+	font-weight: 800;
+}
+
+.game-options label {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
-	padding: 0.32rem 0.5rem;
-	border: 1px solid rgb(255 244 228 / 15%);
-	border-radius: 999px;
-	background: rgb(255 255 255 / 4%);
-	white-space: nowrap;
+	justify-content: space-between;
+	gap: 1rem;
+	font-size: 0.88rem;
 }
 
-.player-setup-label {
-	color: var(--muted);
-	font-size: 0.62rem;
-	font-weight: 900;
-	letter-spacing: 0.1em;
-}
-
-.player-setup strong {
-	min-width: 1.35rem;
+.game-options select {
+	min-width: 4.5rem;
+	min-height: 44px;
+	margin-block: 2px;
+	padding-inline: 0.55rem;
+	border: 1px solid #ffffff30;
+	border-radius: 0.65rem;
+	background: #382b45;
 	color: var(--cream);
-	font-size: 1rem;
-	text-align: center;
+	font: 700 1rem system-ui;
 }
 
-.player-setup button {
-	width: 2.75rem;
-	height: 2.75rem;
-	padding: 0;
-	border: 1px solid rgb(255 255 255 / 14%);
-	border-radius: 50%;
-	background: rgb(255 255 255 / 8%);
-	color: var(--cream);
-	font-size: 1.2rem;
-	font-weight: 800;
-	cursor: pointer;
-}
-
-.player-setup button:disabled {
-	opacity: 0.35;
-	cursor: not-allowed;
-}
-
-.player-setup button:not(:disabled):active,
-.judge-actions button:active {
-	transform: scale(0.96);
-}
-
-.win-condition {
-	margin-left: 0.3rem;
-	padding-left: 0.7rem;
-	border-left: 1px solid rgb(255 244 228 / 18%);
-	color: var(--cream);
-	font-size: 0.56rem;
-	font-weight: 900;
-	letter-spacing: 0.08em;
-}
-
-.scoreboard {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-	gap: clamp(0.3rem, 1vw, 0.65rem);
-	flex: 0 0 auto;
-}
-
-.scoreboard.compact {
-	display: none;
-}
-
-.player-score {
-	min-width: 0;
-	padding: 0.55rem 0.75rem 0.45rem;
-	border: 1px solid rgb(255 255 255 / 10%);
-	border-top: 2px solid var(--player-color);
-	border-radius: 0.8rem;
-	background: rgb(255 255 255 / 4%);
-}
-
-.player-score > span {
-	display: flex;
-	font-size: 0.61rem;
-	font-weight: 800;
-	letter-spacing: 0.09em;
-	color: var(--player-color);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.player-score > strong {
+.game-options small {
 	display: block;
-	margin-top: 0.1rem;
-	font-size: 1.12rem;
-	letter-spacing: -0.02em;
-}
-
-.player-score > strong small {
+	max-width: 13rem;
+	margin-top: 0.4rem;
 	color: var(--muted);
-	font-size: 0.72rem;
-}
-
-.score-pips {
-	display: flex;
-	gap: 0.24rem;
-	margin-top: 0.32rem;
-}
-
-.pip {
-	flex: 1;
-	min-width: 0;
-	height: 0.22rem;
-	border-radius: 999px;
-	background: rgb(255 255 255 / 13%);
-}
-
-.player-score .pip.filled {
-	background: var(--player-color);
-	box-shadow: 0 0 10px color-mix(in srgb, var(--player-color), transparent 55%);
 }
 
 .play-area {
@@ -290,7 +211,12 @@ h1 span {
 	margin-inline: auto;
 }
 
+.round-card:has(.round-advance) {
+	padding-bottom: 4.8rem;
+}
+
 .round-card {
+	container-type: inline-size;
 	position: relative;
 	min-height: 0;
 	padding: clamp(1rem, 3vw, 1.55rem);
@@ -396,6 +322,7 @@ h1 span {
 }
 
 .prompt-area {
+	flex: 1;
 	width: 100%;
 	min-height: 11.2rem;
 	padding: 1.3rem 0 0.5rem;
@@ -413,7 +340,7 @@ h1 span {
 .prompt-word {
 	margin: 0.2rem 0 0.15rem;
 	color: var(--cream);
-	font-size: clamp(3.4rem, 12vw, 6.4rem);
+	font-size: min(24cqw, 13dvh, 6.4rem);
 	font-weight: 900;
 	line-height: 1;
 	letter-spacing: -0.075em;
@@ -426,7 +353,7 @@ h1 span {
 
 .prompt-word.prompt-empty {
 	color: rgb(255 244 228 / 55%);
-	font-size: clamp(3rem, 10vw, 5rem);
+	font-size: min(23cqw, 12dvh, 5rem);
 }
 
 .round-message {
@@ -459,8 +386,10 @@ h1 span {
 	transform: translateY(-2px);
 }
 
-.next-button span {
-	padding-left: 0.25rem;
+.next-button {
+	text-transform: uppercase;
+	display: grid;
+	place-items: center;
 }
 
 .round-advance {
@@ -483,21 +412,6 @@ h1 span {
 .round-advance:hover .next-button {
 	background: white;
 	transform: translateY(-2px);
-}
-
-.advance-copy {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.12rem;
-}
-
-.advance-hint {
-	color: var(--cream);
-	font-size: 0.54rem;
-	font-weight: 900;
-	letter-spacing: 0.12em;
-	text-shadow: 0 1px 10px rgb(0 0 0 / 45%);
 }
 
 .round-advance:focus-visible {
@@ -582,7 +496,7 @@ h1 span {
 }
 
 .buzzers.two-player {
-	height: clamp(10rem, 25vh, 15.5rem);
+	height: 39%;
 	flex: 0 0 auto;
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -754,43 +668,6 @@ kbd {
 .player-yellow { --player-color: #f5e66d; }
 .player-teal { --player-color: #83e0c6; }
 
-.how-to-play {
-	display: flex;
-	align-items: center;
-	gap: 0.65rem;
-	color: var(--muted);
-	font-size: 0.76rem;
-	line-height: 1.4;
-}
-
-.how-to-play p {
-	flex: 1;
-	margin: 0;
-}
-
-.how-to-play strong {
-	color: var(--cream);
-}
-
-.how-icon {
-	color: #ffd986;
-	font-size: 1.2rem;
-}
-
-.keyboard-hint {
-	white-space: nowrap;
-	font-size: 0.62rem;
-	font-weight: 800;
-	letter-spacing: 0.1em;
-}
-
-.keyboard-hint kbd {
-	margin-left: 0.12rem;
-	border-color: rgb(255 255 255 / 18%);
-	background: rgb(255 255 255 / 8%);
-	color: var(--cream);
-}
-
 @keyframes word-pop {
 	from { opacity: 0; transform: translateY(0.4rem) scale(0.98); }
 	to { opacity: 1; transform: translateY(0) scale(1); }
@@ -832,29 +709,6 @@ kbd {
 		left: 0.4rem;
 	}
 
-	.player-setup {
-		margin-left: auto;
-		gap: 0.3rem;
-	}
-
-	.player-setup-label {
-		font-size: 0.56rem;
-	}
-
-	.win-condition {
-		margin-left: 0.1rem;
-		padding-left: 0.45rem;
-		font-size: 0.5rem;
-	}
-
-	.scoreboard {
-		grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr));
-	}
-
-	.player-score {
-		padding: 0.42rem 0.55rem 0.38rem;
-	}
-
 	.round-card {
 		padding: 0.8rem;
 	}
@@ -870,7 +724,6 @@ kbd {
 	}
 
 	.buzzers.two-player {
-		height: clamp(9rem, 21vh, 11rem);
 		gap: 0.55rem;
 	}
 
@@ -906,19 +759,11 @@ kbd {
 		font-size: 0.46rem;
 	}
 
-	.how-to-play {
-		align-items: flex-start;
-		font-size: 0.66rem;
-	}
 
-	.keyboard-hint {
-		display: none;
-	}
 }
 
 @media (max-height: 700px) {
 	.game-shell {
-		padding-top: max(3.2rem, env(safe-area-inset-top));
 		gap: 0.42rem;
 	}
 
@@ -936,22 +781,16 @@ kbd {
 		padding-top: 0.65rem;
 	}
 
-	.buzzers.two-player {
-		height: clamp(8rem, 19vh, 10rem);
-	}
+
 
 	.buzzer strong {
 		font-size: clamp(1.3rem, 3.6vw, 2rem);
 	}
 
-	.how-to-play {
-		font-size: 0.65rem;
-	}
 }
 
 @media (max-height: 600px) {
 	.game-shell {
-		padding-top: max(3rem, env(safe-area-inset-top));
 		gap: 0.28rem;
 	}
 
@@ -966,6 +805,37 @@ kbd {
 	.prompt-area {
 		min-height: 4.5rem;
 	}
+}
+
+@container (max-width: 245px) {
+	.judge-actions { flex-direction: column; }
+	.judge-panel p span, .timer-dot { display: none; }
+	.round-label { font-size: 0.55rem; }
+	.next-button { padding-inline: 0.5rem; }
+	.winner-panel h2 { font-size: 17cqw; }
+}
+
+@media (max-width: 420px) {
+	.eyebrow { font-size: 2.3vw; }
+	.buzzer kbd { display: none; }
+	.buzzer-corner .buzzer-topline, .buzzer-corner .buzzer-subline { font-size: 0.72rem; }
+}
+
+@media (max-height: 530px) {
+	.game-shell { padding-block: 0.65rem; }
+	.eyebrow, .brand-mic, .prompt-caption, .judge-panel p, .timer-track { display: none; }
+	.play-area.two-player .round-card, .play-area.multi-player, .prompt-area { min-height: 0; }
+	.prompt-area, .judge-panel { padding: 0; }
+	.round-card { padding: 0.35rem 0.7rem; }
+	.round-card:has(.round-advance) { padding-bottom: 3.25rem; }
+	.round-advance { padding: 0.1rem; }
+	.round-message { margin: 0; font-size: 0.75rem; }
+	.buzzers.two-player { height: 31%; }
+	.buzzer { padding: 0.25rem 0.6rem; }
+	.buzzer-corner .buzzer { flex-direction: row; align-items: center; padding: 0.2rem; }
+	.buzzer-corner strong, .buzzer kbd { display: none; }
+	.game-options select { min-height: 32px; }
+	.game-options small { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
