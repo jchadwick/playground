@@ -268,7 +268,23 @@ const App = function() {
 	}, [buzz, players]);
 
 	const answering = phase === 'judging';
-	const progress = (secondsRemaining / (answering ? answerSeconds : roundSeconds)) * 100;
+	const durationMs = (answering ? answerSeconds : roundSeconds) * 1000;
+	const timer = (
+		<div className="thermometer">
+			<div className="timer-track">
+				<div
+					key={phase}
+					className="timer-fill"
+					style={{
+						animationDuration: `${durationMs}ms`,
+						animationDelay: `${answering ? 0 : pausedMs - durationMs}ms`,
+						transform: `scaleY(${secondsRemaining * 1000 / durationMs})`,
+					}}
+				/>
+			</div>
+			<span className="timer-readout">{secondsRemaining}</span>
+		</div>
+	);
 	const isUrgent = (phase === 'playing' || answering) && secondsRemaining <= 3;
 	const claimedPlayer = players.find(function(player) { return player.id === claimedPlayerId; });
 	const winningPlayer = players.find(function(player) { return player.id === winnerId; });
@@ -373,15 +389,15 @@ const App = function() {
 							? <span className={`singer player-${claimedPlayer.color}`}>{claimedPlayer.name}</span>
 							: <span className="round-label">{phase === 'ready' ? 'FIRST TO ' + pointsToWin : 'ROUND ' + roundNumber}</span>}
 						{word && <span className="value">{points} PT{points === 2 ? 'S' : ''}</span>}
-						<div className="timer-readout" role="timer" aria-label={`${answering ? "Answer" : "Buzz"} timer, ${secondsRemaining} seconds remaining`}>
-							<span className="timer-dot" aria-hidden="true" />
-							<span>{String(secondsRemaining).padStart(2, '0')}</span>
-							<small>SEC</small>
-						</div>
 					</div>
-					<div className="timer-track" aria-hidden="true">
-						<div className="timer-fill" style={{ width: `${progress}%` }} />
-					</div>
+					{phase !== 'round-over' && phase !== 'won' && (
+						<>
+							<div className="timer-side" role="timer" aria-label={`${answering ? 'Answer' : 'Buzz'} timer, ${secondsRemaining} seconds remaining`}>
+								{timer}
+							</div>
+							{players.length > 2 && <div className="timer-side opposite-timer" aria-hidden="true">{timer}</div>}
+						</>
+					)}
 
 					<div className="prompt-area" aria-live="polite">
 						{players.length > 2 && (phase === 'playing' || answering) && (
