@@ -212,7 +212,7 @@ h1 span {
 }
 
 .multi-player .prompt-word {
-	font-size: min(22cqw, 9dvh, 5.5rem);
+	font-size: min(var(--word-fit, 22cqw), 9dvh, 5.5rem);
 }
 
 .multi-player .judge-panel {
@@ -354,12 +354,16 @@ h1 span {
 .prompt-word {
 	margin: 0.2rem 0 0.15rem;
 	color: var(--cream);
-	font-size: min(24cqw, 13dvh, 6.4rem);
+	font-size: min(var(--word-fit, 24cqw), 13dvh, 6.4rem);
 	font-weight: 900;
 	line-height: 1;
 	letter-spacing: -0.075em;
 	text-shadow: 0 0 40px rgb(255 244 228 / 13%);
 }
+
+.prompt-word[data-length="6"] { --word-fit: 21cqw; }
+.prompt-word[data-length="7"] { --word-fit: 18cqw; }
+.prompt-word[data-length="8"] { --word-fit: 16cqw; }
 
 .prompt-word:not(.prompt-empty) {
 	animation: word-pop 0.22s ease-out both;

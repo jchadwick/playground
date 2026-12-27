@@ -368,7 +368,7 @@ const App = function() {
 
 					<div className="prompt-area" aria-live="polite">
 						{answering && claimedPlayer && <p className={`singer player-${claimedPlayer.color}`}>{claimedPlayer.name} HAS THE MIC</p>}
-						<div className={`prompt-word${word === '' ? ' prompt-empty' : ''}`}>
+						<div className={`prompt-word${word === '' ? ' prompt-empty' : ''}`} data-length={word.length}>
 							{phase === 'round-over' ? 'SCORES' : word === '' ? 'READY?' : word}
 						</div>
 						{!answering && <p className="round-message">{roundMessage}</p>}
