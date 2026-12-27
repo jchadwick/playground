@@ -9,6 +9,12 @@ export interface Experiment {
 export const experiments: readonly Experiment[] = [
 	{
 		kind: 'game',
+		title: 'Grab the Mic',
+		href: './experiments/grab-the-mic/',
+		description: 'Race to buzz on a word, sing a lyric from memory, and beat the other team to five points.',
+	},
+	{
+		kind: 'game',
 		title: 'Shuttle Shuffle',
 		href: './experiments/shuttle-shuffle/',
 		description: 'Clear a crowded bus lot by matching each bus to the passengers at the front of the line.',
