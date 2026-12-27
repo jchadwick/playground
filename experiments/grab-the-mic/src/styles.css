@@ -557,18 +557,16 @@ h1 span {
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	touch-action: manipulation;
-	transition: transform 120ms ease, filter 120ms ease, opacity 120ms ease;
+	touch-action: none;
+	-webkit-touch-callout: none;
 }
 
-.buzzer:not(:disabled):hover {
-	transform: translateY(-3px);
-	filter: brightness(1.08);
+.buzzer > * {
+	pointer-events: none;
 }
 
-.buzzer:not(:disabled):active {
-	transform: scale(0.97);
-	filter: brightness(0.92);
+@media (hover: hover) {
+	.buzzer:not(:disabled):hover { filter: brightness(1.08); }
 }
 
 .buzzer:disabled {

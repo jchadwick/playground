@@ -66,6 +66,7 @@ const App = function() {
 	const points = word && (frequencies[word] ?? 0) <= cutoff ? 2 : 1;
 	const [answerSeconds, setAnswerSeconds] = useState(10);
 	const buzzLock = useRef(false);
+	const [judgeReady, setJudgeReady] = useState(false);
 	const [roundSeconds, setRoundSeconds] = useState(10);
 	const [pointsToWin, setPointsToWin] = useState(5);
 	const [secondsRemaining, setSecondsRemaining] = useState(roundSeconds);
@@ -145,12 +146,21 @@ const App = function() {
 		}
 
 		buzzLock.current = true;
+		setJudgeReady(false);
 		setPausedMs(Math.max(1, deadline - Date.now()));
 		setSecondsRemaining(answerSeconds);
 		setDeadline(Date.now() + answerSeconds * 1000);
 		setClaimedPlayerId(playerId);
 		setPhase('judging');
+		navigator.vibrate?.(35);
 	}, [answerSeconds, deadline, muted, phase, playKlaxon]);
+
+	// Let simultaneous taps finish before newly revealed judging buttons accept a press.
+	useEffect(() => {
+		if (phase !== 'judging') return;
+		const id = window.setTimeout(() => setJudgeReady(true), 250);
+		return () => window.clearTimeout(id);
+	}, [phase]);
 
 	const approveAnswer = useCallback(function(): void {
 		if (phase !== 'judging' || claimedPlayerId === null) return;
@@ -274,8 +284,15 @@ const App = function() {
 				type="button"
 				disabled={isDisabled}
 				aria-label={`${player.name}, ${player.score} points, grab the mic${isMuted ? ', muted this round' : ''}`}
-				onPointerDown={event => { if (event.button === 0) buzz(player.id); }}
-				onClick={event => { if (event.detail === 0) buzz(player.id); }}
+				onPointerDown={event => {
+					if (event.button !== 0 || isDisabled) return;
+					// Accept every finger, including secondary touches on a shared screen.
+					event.preventDefault();
+					buzz(player.id);
+				}}
+				onClick={event => {
+					if (event.detail === 0 || !window.PointerEvent) buzz(player.id);
+				}}
 			>
 				<span className="buzzer-topline"><span>{players.length > 2 ? `P${player.id}` : player.name}</span><kbd>{shortcut}</kbd></span>
 				<strong>{label}</strong>
@@ -368,8 +385,8 @@ const App = function() {
 						<div className={`judge-panel player-${claimedPlayer.color}`} role="group" aria-label="Judge the answer">
 							{secondsRemaining === 0 && <p role="status">Time’s up! Was it in time?</p>}
 							<div className="judge-actions">
-								<button className="judge-yes" type="button" onClick={approveAnswer}>GOT IT +{points}</button>
-								<button className="judge-no" type="button" onClick={rejectAnswer}>MISS</button>
+								<button disabled={!judgeReady} className="judge-yes" type="button" onClick={approveAnswer}>GOT IT +{points}</button>
+								<button disabled={!judgeReady} className="judge-no" type="button" onClick={rejectAnswer}>MISS</button>
 							</div>
 						</div>
 					)}
