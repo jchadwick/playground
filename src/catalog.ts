@@ -11,7 +11,7 @@ export const experiments: readonly Experiment[] = [
 		kind: 'game',
 		title: 'Grab the Mic',
 		href: './experiments/grab-the-mic/',
-		description: 'Race to buzz on a word, sing a lyric from memory, and beat the other team to five points.',
+		description: 'Race to buzz on a word, sing a lyric from memory, and beat up to nine other players to five points.',
 	},
 	{
 		kind: 'game',

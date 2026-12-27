@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { installExperimentMenu } from '../../../shared/experiment-menu';
+
+installExperimentMenu();
 
 const game = new Phaser.Game({
 	type: Phaser.AUTO,

@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Rectangle, Sprite, Text, type Ticker } from 'pixi.js';
 import '@fontsource/fredoka/latin-700.css';
+import { installExperimentMenu } from '../../../shared/experiment-menu';
 import { bus, passenger } from './art';
 import { inputLayout } from './inputs';
 import { advance } from './progression';
@@ -22,6 +23,7 @@ type ButtonIcon = 'pause' | 'reset' | 'undo' | 'hint' | 'arrange';
 type Position = (index: number) => readonly [number, number];
 
 const storageKey = 'playground:shuttle-shuffle:progress';
+installExperimentMenu();
 const palette: readonly [number, number, number, number, number] = [0xff3998, 0xffbf0b, 0x39d741, 0xa54cfb, 0x10c9f1];
 const gameRoot = document.getElementById('game');
 if (!(gameRoot instanceof HTMLElement)) throw new Error('Game mount point is missing');

@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { installExperimentMenu } from '../../../shared/experiment-menu';
+
+installExperimentMenu();
 
 const App = function() {
 	const [count, setCount] = useState(0);
