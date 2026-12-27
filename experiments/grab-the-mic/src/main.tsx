@@ -1,12 +1,12 @@
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { installExperimentMenu } from '../../../shared/experiment-menu';
+import { installNativeMenu } from '../../../shared/native-menu';
 
 import counts from './words.json';
 
 const settings = document.createElement('div');
-installExperimentMenu(settings);
+installNativeMenu(settings);
 const MAX_PLAYERS = 10;
 const frequencies: Record<string, number> = counts;
 const historyKey = 'playground:mic:seen';
@@ -279,7 +279,7 @@ const App = function() {
 	const renderBuzzer = function(player: Player): ReactElement {
 		const isMuted = muted.includes(player.id);
 		const isClaimed = claimedPlayerId === player.id;
-		const label = isMuted ? 'OUT' : isClaimed ? (answering ? 'YOUR MIC' : '+' + points) : 'GRAB';
+		const label = isMuted ? 'OUT' : isClaimed ? (answering ? 'Your mic' : '+' + points) : 'Grab';
 		const isDisabled = phase !== 'playing' || isMuted;
 		const shortcut = playerKey(player.id - 1, players.length);
 		return (
@@ -314,8 +314,7 @@ const App = function() {
 		<main className={`game-shell player-count-${players.length} phase-${phase}`}>
 			<header className="masthead">
 				<div className="brand-lockup">
-					<div className="brand-mic" aria-hidden="true"><span /></div>
-					<h1>GRAB THE <span>MIC</span></h1>
+					<h1 className="mobile-title">Grab the Mic</h1>
 				</div>
 			</header>
 			{createPortal(
@@ -355,7 +354,7 @@ const App = function() {
 				{players.length > 2 && (
 					<section className="pad-row" aria-label="Top buzzers">{top.map(renderBuzzer)}</section>
 				)}
-				<section className={`round-card${isUrgent ? ' urgent' : ''}`} aria-label="Current round">
+				<section className={`mobile-panel round-card${isUrgent ? ' urgent' : ''}`} aria-label="Current round">
 					<div className="round-topline">
 						{answering && claimedPlayer
 							? <span className={`singer player-${claimedPlayer.color}`}>{claimedPlayer.name}</span>
@@ -376,7 +375,7 @@ const App = function() {
 							<div className="prompt-word opposite-word" data-length={word.length} aria-hidden="true">{word}</div>
 						)}
 						<div className={`prompt-word${word === '' ? ' prompt-empty' : ''}`} data-length={word.length}>
-							{phase === 'round-over' ? result : word || 'READY?'}
+							{phase === 'round-over' ? result : word || 'Ready?'}
 						</div>
 						{phase === 'round-over' && (
 							<div className="standings" aria-label="Scores">
@@ -390,8 +389,8 @@ const App = function() {
 					{phase === 'judging' && claimedPlayer && (
 						<div className={`judge-panel player-${claimedPlayer.color}`} role="group" aria-label="Judge the answer">
 							<div className="judge-actions">
-								<button disabled={!judgeReady} className="judge-yes" type="button" onClick={approveAnswer}>GOT IT +{points}</button>
-								<button disabled={!judgeReady} className="judge-no" type="button" onClick={rejectAnswer}>MISS</button>
+								<button disabled={!judgeReady} className="mobile-action judge-yes" type="button" onClick={approveAnswer}>Got it +{points}</button>
+								<button disabled={!judgeReady} className="mobile-action judge-no" type="button" onClick={rejectAnswer}>Miss</button>
 							</div>
 						</div>
 					)}
@@ -399,13 +398,13 @@ const App = function() {
 					{phase === 'won' && winningPlayer && (
 						<div className={`winner-panel player-${winningPlayer.color}`} role="status">
 							<h2>{winningPlayer.name} WINS!</h2>
-							<button className="next-button" type="button" onClick={rematch}>REMATCH</button>
+							<button className="mobile-action next-button" type="button" onClick={rematch}>Rematch</button>
 						</div>
 					)}
 
 					{canAdvance && (
 						<button className="round-advance" type="button" aria-label={nextActionLabel} onClick={startRound}>
-							<span className="next-button">{nextActionLabel}</span>
+							<span className="mobile-action next-button">{nextActionLabel}</span>
 						</button>
 					)}
 				</section>
