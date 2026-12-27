@@ -91,3 +91,13 @@ resolves.
 To graduate an experiment, copy its folder and tests into a new repository, bring
 along any explicitly imported helpers from `shared/`, and copy the tooling and
 dependencies it needs. It does not depend on the launcher at runtime.
+
+### Native mobile theme
+
+Native is the default for new apps and games. Keep `installNativeMenu()` in the entry point. The app menu offers System (default), Light and Dark. System tracks device changes. The choice stays in local storage for this app. Use semantic colors first. Tailwind `dark:` utilities follow the same resolved theme.
+
+Every starter imports Tailwind CSS and [shared/mobile.css](shared/mobile.css) from its local stylesheet. Keep those imports when copying a template. Tailwind scans the starter's own directory, so keep utility class names complete in source.
+
+Use `mobile-screen`, `mobile-title`, `mobile-panel`, `mobile-row` and `mobile-action` for the app shell and controls. Tailwind utilities such as `bg-canvas`, `bg-surface`, `text-ink`, `text-subtle`, `bg-action`, `text-on-action` and `rounded-panel` share the same variables. Phaser canvas artwork is drawn separately.
+
+For an explicit visual direction or reference app, override the `--ui-*` variables and components in the local stylesheet after the imports. Replace the imports entirely when a custom design needs its own base styles.

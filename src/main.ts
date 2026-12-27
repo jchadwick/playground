@@ -1,4 +1,8 @@
+import { installAppearance } from '../shared/native-menu';
 import { experiments, type Experiment } from './catalog';
+
+const preferences = document.getElementById('preferences');
+if (preferences) installAppearance(preferences);
 
 const refreshMarker = '__playground_reset';
 const currentUrl = new URL(location.href);
@@ -18,7 +22,7 @@ const renderCollection = function(kind: Experiment['kind'], id: string): void {
 		item.className = 'experiment-card';
 
 		const link = document.createElement('a');
-		link.className = 'experiment-link';
+		link.className = 'mobile-row experiment-link';
 		link.href = experiment.href;
 
 		const title = document.createElement('h3');
@@ -27,7 +31,9 @@ const renderCollection = function(kind: Experiment['kind'], id: string): void {
 		const description = document.createElement('p');
 		description.textContent = experiment.description;
 
-		link.append(title, description);
+		const copy = document.createElement('div');
+		copy.append(title, description);
+		link.append(copy);
 		item.append(link);
 		list.append(item);
 	}

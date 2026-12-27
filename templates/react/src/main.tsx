@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { installExperimentMenu } from '../../../shared/experiment-menu';
+import { installNativeMenu } from '../../../shared/native-menu';
 
-installExperimentMenu();
+installNativeMenu();
 
 const App = function() {
 	const [count, setCount] = useState(0);
 
 	return (
-		<main>
-			<h1>Web app prototype</h1>
-			<p>Replace this interaction with the main action in your idea.</p>
-			<button type="button" onClick={() => setCount(count + 1)}>
+		<main className="mobile-screen space-y-4">
+			<h1 className="mobile-title">Web app prototype</h1>
+			<p className="text-subtle">Replace this interaction with the main action in your idea.</p>
+			<button className="mobile-action w-full" type="button" onClick={() => setCount(count + 1)}>
 				Count: {count}
 			</button>
 		</main>

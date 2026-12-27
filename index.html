@@ -3,36 +3,36 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content="#111827" />
+		<meta name="theme-color" content="#f2f2f7" />
 		<title>Playground — Jess Chadwick</title>
 		<link rel="stylesheet" href="./src/styles.css" />
 		<script type="module" src="./src/main.ts"></script>
 	</head>
 	<body>
-		<main class="page-shell">
+		<main class="mobile-screen">
 			<header class="masthead">
-				<p class="eyebrow">Jess Chadwick · Workshop</p>
-				<h1>Playground</h1>
-				<p class="intro">Small ideas, made real in the browser.</p>
-				<div class="offline-controls">
-					<p id="offline-status" class="muted" role="status" hidden></p>
-					<button id="offline-reset" class="reset-button" type="button" hidden>Reset offline copy</button>
-				</div>
+				<h1 class="mobile-title">Playground</h1>
 			</header>
 			<section class="collection" aria-labelledby="games-heading">
 				<div class="section-heading">
 					<h2 id="games-heading">Games</h2>
 				</div>
-				<ul id="games" class="experiment-grid" hidden></ul>
+				<ul id="games" class="mobile-panel" hidden></ul>
 				<p id="games-empty" class="empty-state">No games yet.</p>
 			</section>
 			<section class="collection" aria-labelledby="apps-heading">
 				<div class="section-heading">
 					<h2 id="apps-heading">Apps</h2>
 				</div>
-				<ul id="apps" class="experiment-grid" hidden></ul>
+				<ul id="apps" class="mobile-panel" hidden></ul>
 				<p id="apps-empty" class="empty-state">No apps yet.</p>
 			</section>
+			<footer class="mobile-panel" id="preferences">
+				<div class="mobile-row offline-controls">
+					<p id="offline-status" role="status" hidden></p>
+					<button id="offline-reset" type="button" hidden>Reset offline copy</button>
+				</div>
+			</footer>
 		</main>
 	</body>
 </html>

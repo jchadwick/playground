@@ -1,6 +1,6 @@
-import { installExperimentMenu } from '../../../shared/experiment-menu';
+import { installNativeMenu } from '../../../shared/native-menu';
 
-installExperimentMenu();
+installNativeMenu();
 
 const heading = document.querySelector('h1');
 

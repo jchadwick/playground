@@ -1,21 +1,21 @@
 import Phaser from 'phaser';
-import { installExperimentMenu } from '../../../shared/experiment-menu';
+import { installNativeMenu } from '../../../shared/native-menu';
 
-installExperimentMenu();
+installNativeMenu();
 
 const game = new Phaser.Game({
 	type: Phaser.AUTO,
 	parent: 'game',
 	width: 640,
 	height: 360,
-	backgroundColor: '#1a2440',
+	transparent: true,
 	scale: {
 		mode: Phaser.Scale.FIT,
 		autoCenter: Phaser.Scale.CENTER_BOTH,
 	},
 	scene: {
 		create: function(this: Phaser.Scene) {
-			const player = this.add.rectangle(320, 180, 36, 36, 0x85efbf);
+			const player = this.add.rectangle(320, 180, 36, 36, 0x1678e8);
 			this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
 				this.tweens.killTweensOf(player);
 				this.tweens.add({

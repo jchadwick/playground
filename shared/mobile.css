@@ -1,0 +1,116 @@
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+	--color-canvas: var(--ui-bg);
+	--color-surface: var(--ui-panel);
+	--color-ink: var(--ui-text);
+	--color-subtle: var(--ui-muted);
+	--color-action: var(--ui-accent);
+	--color-on-action: var(--ui-on);
+	--radius-panel: var(--ui-radius);
+}
+
+@layer base {
+	:root {
+		color-scheme: light;
+		--ui-bg: #f2f2f7;
+		--ui-panel: white;
+		--ui-text: #17181c;
+		--ui-muted: #61616b;
+		--ui-accent: #0065dc;
+		--ui-on: white;
+		--ui-radius: 18px;
+		--ui-button: 14px;
+	}
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+		--ui-bg: #09090b;
+		--ui-panel: #202023;
+		--ui-text: #fafafa;
+		--ui-muted: #b2b2bb;
+		--ui-accent: #59aaff;
+		--ui-on: #081527;
+	}
+	body {
+		accent-color: var(--ui-accent);
+		background: var(--ui-bg);
+		color: var(--ui-text);
+		font-family: system-ui, sans-serif;
+	}
+}
+
+@layer components {
+	.mobile-screen {
+		max-width: 44rem;
+		margin-inline: auto;
+		padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+	}
+	.mobile-title {
+		font-family: var(--ui-display, system-ui, sans-serif);
+		font-size: 32px;
+		font-weight: 750;
+		line-height: 1.12;
+		letter-spacing: -0.045em;
+	}
+	.mobile-panel {
+		background: var(--ui-panel);
+		border-radius: var(--ui-radius);
+		overflow: hidden;
+	}
+	.mobile-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 52px;
+		padding: 0 16px;
+		gap: 10px;
+	}
+	.mobile-row + .mobile-row {
+		border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+	}
+	.mobile-action {
+		background: var(--ui-accent);
+		color: var(--ui-on);
+		min-height: 50px;
+		padding: 0 18px;
+		border-radius: var(--ui-button);
+		font-weight: 650;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.mobile-action:active:enabled { transform: scale(.98); }
+	.mobile-action:disabled { opacity: .5; cursor: default; }
+	.mobile-action:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 3px; }
+}
+
+@layer components {
+	.mobile-screen > .mobile-title:first-child { padding-inline-end: 44px; }
+	.mobile-row :is(input, select) {
+		min-height: 44px;
+		min-width: 0;
+		color: var(--ui-accent);
+	}
+	.mobile-row select { cursor: pointer; }
+	.mobile-row option { background: var(--ui-panel); color: var(--ui-text); }
+	.mobile-action.secondary {
+		background: color-mix(in srgb, var(--ui-accent) 13%, var(--ui-panel));
+		color: var(--ui-accent);
+	}
+}
+
+/* The menu injects its own unlayered fallback styles for standalone games. */
+:root[data-theme] #playground-experiment-menu {
+	color: var(--ui-text);
+}
+:root[data-theme] #playground-experiment-menu :is(summary, nav) {
+	background: var(--ui-panel);
+	border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+	box-shadow: 0 4px 20px #0002;
+}
+:root[data-theme] #playground-experiment-menu :is(summary, a, button, select):focus-visible {
+	outline: 2px solid var(--ui-accent);
+	outline-offset: 2px;
+}
+:root[data-theme] #playground-experiment-menu :is(a, button):hover {
+	background: color-mix(in srgb, currentColor 8%, transparent);
+}

@@ -1,3 +1,4 @@
+import tailwind from 'bun-plugin-tailwind';
 import { lstat, readdir, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
@@ -41,6 +42,7 @@ export type Files = ReadonlyMap<string, Blob>;
 export const bundleEntry = async function(entry: Entry, minify: boolean): Promise<Files> {
 	const result = await Bun.build({
 		entrypoints: [entry.file],
+		plugins: [tailwind],
 		root: dirname(entry.file),
 		target: 'browser',
 		minify,
