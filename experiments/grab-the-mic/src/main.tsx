@@ -68,7 +68,7 @@ const App = function() {
 	const buzzLock = useRef(false);
 	const [judgeReady, setJudgeReady] = useState(false);
 	const [roundSeconds, setRoundSeconds] = useState(10);
-	const [pointsToWin, setPointsToWin] = useState(5);
+	const [pointsToWin, setPointsToWin] = useState(10);
 	const [secondsRemaining, setSecondsRemaining] = useState(roundSeconds);
 	const [pausedMs, setPausedMs] = useState(roundSeconds * 1000);
 	const [deadline, setDeadline] = useState<number | null>(null);
@@ -341,7 +341,7 @@ const App = function() {
 					</label>
 					<label>Points to win
 						<select value={pointsToWin} onChange={event => setPointsToWin(Number(event.target.value))}>
-							{[3, 5, 7, 10].map(value => <option key={value}>{value}</option>)}
+							{[5, 10, 15, 20, 25].map(value => <option key={value}>{value}</option>)}
 						</select>
 					</label>
 					{phase !== 'ready' && <small>Reload to change settings and reset scores.</small>}
