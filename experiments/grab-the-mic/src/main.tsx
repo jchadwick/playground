@@ -13,16 +13,22 @@ const historyKey = 'playground:mic:seen';
 const sortedCounts = Object.values(counts).sort((a, b) => a - b);
 const cutoff = sortedCounts[Math.floor(sortedCounts.length / 3)] ?? 0;
 
+let memoryHistory: string[] = [];
+let storageAvailable = true;
+
 function loadHistory(): string[] {
+	if (!storageAvailable) return memoryHistory;
 	try {
 		const saved: unknown = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
-		if (Array.isArray(saved)) return [...new Set<string>(saved.filter(w => Object.hasOwn(counts, w)))];
-	} catch { /* Private browsing can block storage. */ }
-	return [];
+		if (Array.isArray(saved)) return [...new Set<string>(saved.filter(w => typeof w === 'string' && Object.hasOwn(counts, w)))];
+	} catch { /* Storage may be unavailable. */ }
+	return memoryHistory;
 }
 
 function saveHistory(words: string[]): void {
-	try { localStorage.setItem(historyKey, JSON.stringify(words)); } catch { /* Keep playing in memory. */ }
+	memoryHistory = words;
+	if (!storageAvailable) return;
+	try { localStorage.setItem(historyKey, JSON.stringify(words)); } catch { storageAvailable = false; }
 }
 
 const PLAYER_COLORS = ['coral', 'cyan', 'gold', 'violet', 'lime', 'blue', 'pink', 'orange', 'yellow', 'teal'] as const;
@@ -41,16 +47,19 @@ const makePlayer = function(id: number): Player {
 	return { id, name: `PLAYER ${id}`, color, score: 0 };
 };
 
-const shuffleWords = function(seen: string[]): string[] {
-	const deck = Object.keys(counts).filter(w => !seen.includes(w));
-	for (let i = deck.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		const a = deck[i];
-		const b = deck[j];
-		if (a !== undefined && b !== undefined) [deck[i], deck[j]] = [b, a];
-	}
-	return deck;
-};
+const words = Object.keys(counts);
+
+function drawWord(): string {
+	// Read inside the lock so another tab's latest draw is excluded too.
+	const history = loadHistory();
+	const rollover = history.length === words.length;
+	const excluded = new Set(rollover ? history.slice(-1) : history);
+	const available = words.filter(word => !excluded.has(word));
+	const next = available[Math.floor(Math.random() * available.length)];
+	if (!next) throw new Error('No prompts available');
+	saveHistory(rollover ? [next] : [...history, next]);
+	return next;
+}
 
 const playerKey = function(index: number, total: number): string {
 	if (total === 2) return index === 0 ? 'A' : 'L';
@@ -60,8 +69,7 @@ const playerKey = function(index: number, total: number): string {
 const App = function() {
 	const [phase, setPhase] = useState<Phase>('ready');
 	const [players, setPlayers] = useState<Player[]>([makePlayer(1), makePlayer(2)]);
-	const [history, setHistory] = useState(loadHistory);
-	const [deck, setDeck] = useState(() => shuffleWords(history));
+	const drawing = useRef(false);
 	const [word, setWord] = useState('');
 	const points = word && (frequencies[word] ?? 0) <= cutoff ? 2 : 1;
 	const [answerSeconds, setAnswerSeconds] = useState(10);
@@ -113,16 +121,19 @@ const App = function() {
 		oscillator.stop(startAt + 0.84);
 	}, []);
 
-	const startRound = useCallback(function(): void {
+	const startRound = useCallback(async function(): Promise<void> {
+		if (drawing.current) return;
 		enableAudio();
 		timeoutPlayedRef.current = false;
-		const [next, ...rest] = deck;
-		if (!next) return;
-		const updated = [...history, next];
-		setHistory(updated);
-		saveHistory(updated);
-		setDeck(rest);
-		setWord(next);
+		drawing.current = true;
+		try {
+			setWord(navigator.locks ? await navigator.locks.request(historyKey, drawWord) : drawWord());
+		} catch (error) {
+			if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
+			setWord(drawWord());
+		} finally {
+			drawing.current = false;
+		}
 		buzzLock.current = false;
 		setRoundNumber(function(current) { return current + 1; });
 		setSecondsRemaining(roundSeconds);
@@ -132,7 +143,7 @@ const App = function() {
 		setMuted([]);
 		setRoundMessage('Think of a song lyric that contains this word.');
 		setPhase('playing');
-	}, [deck, history, enableAudio, roundSeconds]);
+	}, [enableAudio, roundSeconds]);
 
 	const buzz = useCallback(function(playerId: number): void {
 		if (phase !== 'playing' || buzzLock.current || muted.includes(playerId)) return;
@@ -302,7 +313,7 @@ const App = function() {
 	};
 
 	const canAdvance = phase === 'ready' || phase === 'round-over';
-	const nextActionLabel = !deck.length ? 'New game · reset words' : phase === 'ready' ? 'Reveal first word' : 'Next word';
+	const nextActionLabel = phase === 'ready' ? 'Reveal first word' : 'Next word';
 
 	return (
 		<main className={`game-shell player-count-${players.length} phase-${phase}`}>
@@ -400,12 +411,7 @@ const App = function() {
 					)}
 
 					{canAdvance && (
-						<button className="round-advance" type="button" aria-label={nextActionLabel} onClick={deck.length ? startRound : () => {
-							setHistory([]);
-							saveHistory([]);
-							setDeck(shuffleWords([]));
-							rematch();
-						}}>
+						<button className="round-advance" type="button" aria-label={nextActionLabel} onClick={startRound}>
 							<span className="next-button">{nextActionLabel}</span>
 						</button>
 					)}

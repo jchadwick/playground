@@ -2,7 +2,7 @@
 
 A local word-and-song party game for 2–10 players. Open the top-right menu before play to set players, seconds per word (default 10), and points to win (5 to 25 in steps of 5, default 10). Reveal a word, race to buzz, then sing a lyric from memory for the group to judge. A klaxon sounds at timeout.
 
-The game shuffles 715 prompts before play and records each reveal in browser storage. Rematches and reloads use the remaining words. After exhaustion, start a new game to reset the history. If storage is unavailable, history lasts until the page closes or reloads.
+The game randomly draws from 715 prompts without replacement and saves each reveal in local storage. Rematches and reloads use the remaining words. After the last prompt, the next round automatically starts a fresh cycle without repeating the previous word or resetting scores. If storage is unavailable, history lasts until the page closes or reloads.
 
 The first buzz pauses the buzz timer and starts a separately configurable answer clock (default 10 seconds). At zero the group decides if the singer finished in time. A miss resumes the paused clock for everyone who has not tried yet.
 
