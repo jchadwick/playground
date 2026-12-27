@@ -84,7 +84,7 @@ const App = function() {
 	const [claimedPlayerId, setClaimedPlayerId] = useState<number | null>(null);
 	const [muted, setMuted] = useState<number[]>([]);
 	const [winnerId, setWinnerId] = useState<number | null>(null);
-	const [roundMessage, setRoundMessage] = useState('Buzz in and sing a lyric with the word.');
+
 	const audioContextRef = useRef<AudioContext | null>(null);
 	const timeoutPlayedRef = useRef(false);
 
@@ -141,7 +141,6 @@ const App = function() {
 		setDeadline(Date.now() + roundSeconds * 1000);
 		setClaimedPlayerId(null);
 		setMuted([]);
-		setRoundMessage('Think of a song lyric that contains this word.');
 		setPhase('playing');
 	}, [enableAudio, roundSeconds]);
 
@@ -151,7 +150,6 @@ const App = function() {
 			playKlaxon();
 			setSecondsRemaining(0);
 			setDeadline(null);
-			setRoundMessage("Time's up. No point this round.");
 			setPhase('round-over');
 			return;
 		}
@@ -185,7 +183,7 @@ const App = function() {
 			});
 		});
 		setDeadline(null);
-		setRoundMessage(`${player.name} +${points}!`);
+
 		if (nextScore >= pointsToWin) {
 			setWinnerId(claimedPlayerId);
 			setPhase('won');
@@ -197,14 +195,12 @@ const App = function() {
 	const rejectAnswer = useCallback(function(): void {
 		if (phase !== 'judging' || claimedPlayerId === null) return;
 
-		const player = players.find(function(candidate) { return candidate.id === claimedPlayerId; });
 		buzzLock.current = false;
 		timeoutPlayedRef.current = false;
 		setMuted([...muted, claimedPlayerId]);
 		setClaimedPlayerId(null);
-		setRoundMessage(`${player?.name ?? 'That player'} is out for this word.`);
+
 		if (muted.length + 1 === players.length) {
-			setRoundMessage('Everyone missed. No point this round.');
 			setDeadline(null);
 			setPhase('round-over');
 			return;
@@ -228,7 +224,6 @@ const App = function() {
 		setClaimedPlayerId(null);
 		setMuted([]);
 		setWinnerId(null);
-		setRoundMessage('Buzz in and sing a lyric with the word.');
 	}, [roundSeconds]);
 
 	useEffect(function(): (() => void) | undefined {
@@ -243,7 +238,6 @@ const App = function() {
 				playKlaxon();
 				setDeadline(null);
 				if (phase === 'judging') return;
-				setRoundMessage("Time's up. No point this round.");
 				setPhase('round-over');
 			}
 		}, 100);
@@ -312,18 +306,16 @@ const App = function() {
 		);
 	};
 
+	const result = claimedPlayer ? `${claimedPlayer.name} +${points}` : secondsRemaining === 0 ? 'TIME’S UP' : 'NO POINTS';
 	const canAdvance = phase === 'ready' || phase === 'round-over';
-	const nextActionLabel = phase === 'ready' ? 'Reveal first word' : 'Next word';
+	const nextActionLabel = phase === 'ready' ? 'Reveal word' : 'Next word';
 
 	return (
 		<main className={`game-shell player-count-${players.length} phase-${phase}`}>
 			<header className="masthead">
 				<div className="brand-lockup">
 					<div className="brand-mic" aria-hidden="true"><span /></div>
-					<div>
-						<p className="eyebrow">THE QUICK-THINKING SINGING GAME</p>
-						<h1>GRAB THE <span>MIC</span></h1>
-					</div>
+					<h1>GRAB THE <span>MIC</span></h1>
 				</div>
 			</header>
 			{createPortal(
@@ -365,7 +357,9 @@ const App = function() {
 				)}
 				<section className={`round-card${isUrgent ? ' urgent' : ''}`} aria-label="Current round">
 					<div className="round-topline">
-						<span className="round-label">{answering ? 'ANSWER' : phase === 'ready' ? 'FIRST TO ' + pointsToWin : 'ROUND ' + roundNumber}</span>
+						{answering && claimedPlayer
+							? <span className={`singer player-${claimedPlayer.color}`}>{claimedPlayer.name}</span>
+							: <span className="round-label">{phase === 'ready' ? 'FIRST TO ' + pointsToWin : 'ROUND ' + roundNumber}</span>}
 						{word && <span className="value">{points} PT{points === 2 ? 'S' : ''}</span>}
 						<div className="timer-readout" role="timer" aria-label={`${answering ? "Answer" : "Buzz"} timer, ${secondsRemaining} seconds remaining`}>
 							<span className="timer-dot" aria-hidden="true" />
@@ -378,11 +372,9 @@ const App = function() {
 					</div>
 
 					<div className="prompt-area" aria-live="polite">
-						{answering && claimedPlayer && <p className={`singer player-${claimedPlayer.color}`}>{claimedPlayer.name} HAS THE MIC</p>}
 						<div className={`prompt-word${word === '' ? ' prompt-empty' : ''}`} data-length={word.length}>
-							{phase === 'round-over' ? 'SCORES' : word === '' ? 'READY?' : word}
+							{phase === 'round-over' ? result : word || 'READY?'}
 						</div>
-						{!answering && <p className="round-message">{roundMessage}</p>}
 						{phase === 'round-over' && (
 							<div className="standings" aria-label="Scores">
 								{[...players].sort((a, b) => b.score - a.score).map(p => (
@@ -394,7 +386,6 @@ const App = function() {
 
 					{phase === 'judging' && claimedPlayer && (
 						<div className={`judge-panel player-${claimedPlayer.color}`} role="group" aria-label="Judge the answer">
-							{secondsRemaining === 0 && <p role="status">Time’s up! Was it in time?</p>}
 							<div className="judge-actions">
 								<button disabled={!judgeReady} className="judge-yes" type="button" onClick={approveAnswer}>GOT IT +{points}</button>
 								<button disabled={!judgeReady} className="judge-no" type="button" onClick={rejectAnswer}>MISS</button>
@@ -404,7 +395,6 @@ const App = function() {
 
 					{phase === 'won' && winningPlayer && (
 						<div className={`winner-panel player-${winningPlayer.color}`} role="status">
-							<span className="winner-kicker">MIC CHAMPION</span>
 							<h2>{winningPlayer.name} WINS!</h2>
 							<button className="next-button" type="button" onClick={rematch}>REMATCH</button>
 						</div>

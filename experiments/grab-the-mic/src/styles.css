@@ -117,19 +117,11 @@ button:focus-visible {
 	border-top: 2px solid var(--cream);
 }
 
-.eyebrow,
-.round-label,
-.prompt-caption,
-.winner-kicker {
+.round-label {
 	margin: 0;
 	font-size: 0.65rem;
 	font-weight: 800;
 	letter-spacing: 0.15em;
-}
-
-.eyebrow {
-	margin-bottom: 0.14rem;
-	color: var(--muted);
 }
 
 h1 {
@@ -206,31 +198,8 @@ h1 span {
 	gap: clamp(0.4rem, 1.3dvh, 1rem);
 }
 
-.multi-player .prompt-area {
-	min-height: 0;
-	padding: 0.25rem 0;
-}
-
-.multi-player .prompt-word {
-	font-size: min(var(--word-fit, 22cqw), 9dvh, 5.5rem);
-}
-
-.multi-player .judge-panel {
-	padding: 0;
-	border: 0;
-	background: none;
-	box-shadow: none;
-}
-
-.multi-player .judge-panel p { display: none; }
-.multi-player .judge-actions button { min-height: 44px; flex: 1; }
-
-.round-card:has(.round-advance) {
-	padding-bottom: 4.8rem;
-}
-
 .round-card {
-	container-type: inline-size;
+	container-type: size;
 	position: relative;
 	min-height: 0;
 	padding: clamp(1rem, 3vw, 1.55rem);
@@ -336,10 +305,10 @@ h1 span {
 }
 
 .prompt-area {
+	container-type: size;
 	flex: 1;
 	width: 100%;
-	min-height: 11.2rem;
-	padding: 1.3rem 0 0.5rem;
+	min-height: 0;
 	text-align: center;
 	display: flex;
 	flex-direction: column;
@@ -347,40 +316,24 @@ h1 span {
 	justify-content: center;
 }
 
-.prompt-caption {
-	color: var(--muted);
-}
-
 .prompt-word {
-	margin: 0.2rem 0 0.15rem;
 	color: var(--cream);
-	font-size: min(var(--word-fit, 24cqw), 13dvh, 6.4rem);
+	font-size: min(var(--word-fit, 32cqw), 92cqh);
 	font-weight: 900;
 	line-height: 1;
-	letter-spacing: -0.075em;
+	letter-spacing: -0.065em;
+	white-space: nowrap;
 	text-shadow: 0 0 40px rgb(255 244 228 / 13%);
 }
 
-.prompt-word[data-length="6"] { --word-fit: 21cqw; }
+.prompt-word[data-length="3"] { --word-fit: 40cqw; }
+.prompt-word[data-length="5"] { --word-fit: 26cqw; }
+.prompt-word[data-length="6"], .prompt-empty { --word-fit: 22cqw; }
 .prompt-word[data-length="7"] { --word-fit: 18cqw; }
 .prompt-word[data-length="8"] { --word-fit: 16cqw; }
 
 .prompt-word:not(.prompt-empty) {
 	animation: word-pop 0.22s ease-out both;
-}
-
-.prompt-word.prompt-empty {
-	color: rgb(255 244 228 / 55%);
-	font-size: min(23cqw, 12dvh, 5rem);
-}
-
-.round-message {
-	max-width: 32rem;
-	min-height: 1.35rem;
-	margin: 0.5rem 0 0;
-	color: #d2c5d5;
-	font-size: clamp(0.83rem, 2vw, 0.95rem);
-	line-height: 1.4;
 }
 
 .next-button {
@@ -411,20 +364,20 @@ h1 span {
 }
 
 .round-advance {
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	touch-action: none;
+}
+
+/* The visible action takes its own row, while the whole card remains tappable. */
+.round-advance::after {
+	content: "";
 	position: absolute;
 	inset: 0;
 	z-index: 4;
-	width: 100%;
-	height: 100%;
-	margin: 0;
-	padding: 0.8rem;
-	border: 0;
-	background: transparent;
-	display: flex;
-	align-items: flex-end;
-	justify-content: center;
-	cursor: pointer;
-	touch-action: manipulation;
 }
 
 .round-advance:hover .next-button {
@@ -437,30 +390,8 @@ h1 span {
 }
 
 .judge-panel {
-	width: min(100%, 34rem);
+	width: 100%;
 	margin-top: 0.25rem;
-	padding: 0.8rem 0.9rem;
-	border: 1px solid rgb(255 255 255 / 13%);
-	border-radius: 0.8rem;
-	background: rgb(14 9 20 / 82%);
-	text-align: center;
-	box-shadow: 0 0.8rem 2rem rgb(0 0 0 / 20%);
-}
-
-.judge-panel p {
-	margin: 0 0 0.65rem;
-	display: flex;
-	flex-direction: column;
-	gap: 0.2rem;
-}
-
-.judge-panel p strong {
-	font-size: 0.95rem;
-}
-
-.judge-panel p span {
-	color: var(--muted);
-	font-size: 0.75rem;
 }
 
 .judge-actions {
@@ -500,11 +431,6 @@ h1 span {
 	align-items: center;
 	justify-content: center;
 	animation: word-pop 0.22s ease-out both;
-}
-
-.winner-kicker {
-	font-size: 0.7rem;
-	color: var(--player-color);
 }
 
 .winner-panel h2 {
@@ -706,11 +632,6 @@ kbd {
 		padding: 0.8rem;
 	}
 
-	.prompt-area {
-		min-height: 7.5rem;
-		padding-top: 0.85rem;
-	}
-
 	.buzzer {
 		padding: 0.65rem 0.72rem;
 		border-radius: 0.8rem;
@@ -719,7 +640,6 @@ kbd {
 	.buzzers.two-player {
 		gap: 0.55rem;
 	}
-
 }
 
 @media (max-height: 700px) {
@@ -736,15 +656,9 @@ kbd {
 		padding: 0.8rem;
 	}
 
-	.prompt-area {
-		min-height: 6.1rem;
-		padding-top: 0.65rem;
-	}
-
 	.buzzer strong {
 		font-size: clamp(1.3rem, 3.6vw, 2rem);
 	}
-
 }
 
 @media (max-height: 600px) {
@@ -755,34 +669,27 @@ kbd {
 	.play-area.two-player .round-card {
 		min-height: 11.5rem;
 	}
-
-	.prompt-area {
-		min-height: 4.5rem;
-	}
 }
 
 @container (max-width: 245px) {
 	.judge-actions { flex-direction: column; }
-	.judge-panel p span, .timer-dot { display: none; }
+	.timer-dot { display: none; }
 	.round-label { font-size: 0.55rem; }
 	.next-button { padding-inline: 0.5rem; }
 	.winner-panel h2 { font-size: 17cqw; }
 }
 
 @media (max-width: 420px) {
-	.eyebrow { font-size: 2.3vw; }
 	.buzzer kbd { display: none; }
 }
 
 @media (max-height: 530px) {
 	.game-shell { padding-block: 0.65rem; }
-	.eyebrow, .brand-mic, .prompt-caption, .judge-panel p, .timer-track { display: none; }
+	.brand-mic, .timer-track { display: none; }
 	.play-area.two-player .round-card, .play-area.multi-player, .prompt-area { min-height: 0; }
 	.prompt-area, .judge-panel { padding: 0; }
 	.round-card { padding: 0.35rem 0.7rem; }
-	.round-card:has(.round-advance) { padding-bottom: 3.25rem; }
-	.round-advance { padding: 0.1rem; }
-	.round-message { margin: 0; font-size: 0.75rem; }
+
 	.buzzers.two-player { height: 31%; }
 	.buzzer { padding: 0.25rem 0.6rem; }
 	.game-options select { min-height: 32px; }
@@ -790,20 +697,15 @@ kbd {
 }
 
 @media (max-height: 640px) {
-	.multi-player .prompt-caption, .multi-player .timer-track { display: none; }
+	.multi-player .timer-track { display: none; }
 	.multi-player .round-card { padding: 0.35rem 0.7rem; }
-	.multi-player .round-card:has(.round-advance) { padding-bottom: 3.4rem; }
-	.multi-player .round-advance { padding: 0.1rem; }
-	.multi-player .round-message { margin: 0; font-size: 0.75rem; }
+
 	.pad-row .buzzer { padding-block: 0.2rem; }
 }
 
 @media (max-height: 440px) {
 	.pad-row .buzzer { flex-direction: row; justify-content: space-evenly; }
 	.pad-row strong, .pad-row kbd { display: none; }
-	.multi-player .round-topline { position: absolute; top: 0.25rem; padding-inline: 0.6rem; }
-	.multi-player .prompt-word { font-size: 8dvh; }
-	.multi-player .round-message { min-height: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -863,40 +765,26 @@ kbd {
 	color: #ffdb86;
 	letter-spacing: 0.04em;
 }
-.singer {
-	color: var(--player-color);
-	font-size: clamp(1rem, 5cqw, 2rem);
+.singer, .round-label, .value {
+	font-size: min(5.4cqw, 12cqh, 2rem);
+	letter-spacing: 0.02em;
+}
+.singer { color: var(--player-color); }
+.timer-readout { font-size: min(11cqw, 17cqh, 4rem); line-height: 1; }
+.timer-readout small { font-size: 0.42em; }
+.timer-track { margin-top: min(2cqh, 0.6rem); }
+.game-shell .judge-actions button, .game-shell .next-button {
+	min-height: max(44px, 30cqh);
 	margin: 0;
-}
-.timer-readout { font-size: clamp(1.4rem, 4dvh, 2.25rem); }
-.phase-judging .judge-panel {
-	display: block;
-	padding: 0;
-	border: none;
-	background: none;
-	box-shadow: none;
-	width: 100%;
-}
-.phase-judging .judge-panel p {
-	display: block;
-	margin: 0 0 0.2rem;
-	font-size: 0.82rem;
-}
-.game-shell .judge-actions button {
-	flex: 1;
-	min-height: clamp(52px, 9dvh, 96px);
-	padding: 0.35rem;
-	font-size: clamp(1rem, 4.6cqw, 1.75rem);
+	padding: 0.25rem;
 	border-radius: 0.85rem;
-	letter-spacing: 0;
+	font-size: min(8cqw, 14cqh, 3.6rem);
+	letter-spacing: -0.035em;
 }
+.game-shell .judge-actions button { flex: 1; }
 .judge-no { background: #87334a; }
-.game-shell .next-button {
-	min-height: 52px;
-	min-width: min(70cqw, 22rem);
-	font-size: 1rem;
-}
-.phase-round-over .prompt-word { font-size: 1rem; letter-spacing: 0.1em; }
+.game-shell .next-button { width: 100%; }
+.phase-round-over .prompt-word { font-size: min(12cqw, 33cqh); }
 .standings {
 	display: flex;
 	flex-wrap: wrap;
@@ -910,26 +798,21 @@ kbd {
 	background: #130c1e;
 	padding: 0.25rem 0.45rem;
 	border-radius: 0.5rem;
-	font-size: clamp(0.7rem, 3cqw, 1rem);
+	font-size: min(4.2cqw, 12cqh, 1.5rem);
 	font-weight: 800;
 }
 .standings b { font-size: 1.6em; }
 .phase-round-over .round-topline, .phase-round-over .timer-track { display: none; }
 .phase-round-over .prompt-area, .phase-judging .prompt-area { min-height: 0; padding: 0; }
-.phase-round-over .round-message { margin: 0; }
 @media (max-height: 620px) {
-	.phase-judging .timer-track, .phase-round-over .prompt-word { display: none; }
-	.phase-judging .prompt-word { font-size: 7dvh; }
-	.phase-judging .singer { font-size: 0.9rem; }
-	.game-shell .judge-actions button, .game-shell .next-button { min-height: 44px; }
+	.phase-judging .timer-track { display: none; }
+
 	.standings { gap: 0.16rem; margin-top: 0.1rem; }
 	.standings span { padding: 0.1rem 0.28rem; }
 	.pad-row .buzzer .pad-score { font-size: min(32cqw, 7dvh); }
 }
 @media (max-height: 440px) {
-	.phase-judging .round-topline { position: static; }
-	.phase-judging .prompt-area { flex-direction: row; gap: 0.75rem; }
-	.phase-judging .judge-panel p { display: none; }
+
 	.pad-row .buzzer { flex-direction: row; }
 	.buzzer kbd, .pad-row .buzzer strong { display: none; }
 	.game-options { margin-block: 0; padding-bottom: 0; }
