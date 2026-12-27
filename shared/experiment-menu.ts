@@ -87,6 +87,9 @@ export const installExperimentMenu = function(): (() => void) {
 		}
 		#${menuId} a:hover,
 		#${menuId} button:hover { background: rgb(255 255 255 / 9%); }
+		#${menuId} summary:active,
+		#${menuId} a:active,
+		#${menuId} button:active { transform: scale(0.97); }
 	`;
 
 	const details = document.createElement('details');
@@ -110,10 +113,13 @@ export const installExperimentMenu = function(): (() => void) {
 	homeLink.textContent = 'Main Home Screen';
 	const restartButton = document.createElement('button');
 	restartButton.type = 'button';
-	restartButton.textContent = 'Restart this app';
+	restartButton.textContent = 'Reload app';
 	restartButton.addEventListener('click', function(): void { window.location.reload(); });
 	navigation.append(homeLink, restartButton);
 	details.append(summary, navigation);
+	details.addEventListener('toggle', function(): void {
+		summary.setAttribute('aria-label', details.open ? 'Close app menu' : 'Open app menu');
+	});
 	document.head.append(style);
 	document.body.append(details);
 

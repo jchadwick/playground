@@ -145,8 +145,8 @@ h1 span {
 .player-setup {
 	display: flex;
 	align-items: center;
-	gap: 0.55rem;
-	padding: 0.34rem 0.42rem 0.34rem 0.75rem;
+	gap: 0.4rem;
+	padding: 0.32rem 0.5rem;
 	border: 1px solid rgb(255 244 228 / 15%);
 	border-radius: 999px;
 	background: rgb(255 255 255 / 4%);
@@ -161,15 +161,15 @@ h1 span {
 }
 
 .player-setup strong {
-	min-width: 1.2rem;
+	min-width: 1.35rem;
 	color: var(--cream);
-	font-size: 0.9rem;
+	font-size: 1rem;
 	text-align: center;
 }
 
 .player-setup button {
-	width: 2rem;
-	height: 2rem;
+	width: 2.75rem;
+	height: 2.75rem;
 	padding: 0;
 	border: 1px solid rgb(255 255 255 / 14%);
 	border-radius: 50%;
@@ -183,6 +183,21 @@ h1 span {
 .player-setup button:disabled {
 	opacity: 0.35;
 	cursor: not-allowed;
+}
+
+.player-setup button:not(:disabled):active,
+.judge-actions button:active {
+	transform: scale(0.96);
+}
+
+.win-condition {
+	margin-left: 0.3rem;
+	padding-left: 0.7rem;
+	border-left: 1px solid rgb(255 244 228 / 18%);
+	color: var(--cream);
+	font-size: 0.56rem;
+	font-weight: 900;
+	letter-spacing: 0.08em;
 }
 
 .scoreboard {
@@ -470,6 +485,21 @@ h1 span {
 	transform: translateY(-2px);
 }
 
+.advance-copy {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.12rem;
+}
+
+.advance-hint {
+	color: var(--cream);
+	font-size: 0.54rem;
+	font-weight: 900;
+	letter-spacing: 0.12em;
+	text-shadow: 0 1px 10px rgb(0 0 0 / 45%);
+}
+
 .round-advance:focus-visible {
 	outline-offset: -6px;
 }
@@ -602,6 +632,11 @@ h1 span {
 .buzzer:not(:disabled):hover {
 	transform: translateY(-3px);
 	filter: brightness(1.08);
+}
+
+.buzzer:not(:disabled):active {
+	transform: scale(0.97);
+	filter: brightness(0.92);
 }
 
 .buzzer:disabled {
@@ -799,12 +834,17 @@ kbd {
 
 	.player-setup {
 		margin-left: auto;
-		padding-left: 0.42rem;
-		gap: 0.35rem;
+		gap: 0.3rem;
 	}
 
 	.player-setup-label {
-		display: none;
+		font-size: 0.56rem;
+	}
+
+	.win-condition {
+		margin-left: 0.1rem;
+		padding-left: 0.45rem;
+		font-size: 0.5rem;
 	}
 
 	.scoreboard {
@@ -910,6 +950,11 @@ kbd {
 }
 
 @media (max-height: 600px) {
+	.game-shell {
+		padding-top: max(3rem, env(safe-area-inset-top));
+		gap: 0.28rem;
+	}
+
 	.play-area.two-player .round-card {
 		min-height: 11.5rem;
 	}

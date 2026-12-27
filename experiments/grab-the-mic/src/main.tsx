@@ -263,7 +263,7 @@ const App = function() {
 	const nextActionLabel = phase === 'ready' ? 'Reveal first word' : 'Next word';
 
 	return (
-		<main className={`game-shell player-count-${players.length}`}>
+		<main className={`game-shell player-count-${players.length} phase-${phase}`}>
 			<header className="masthead">
 				<div className="brand-lockup">
 					<div className="brand-mic" aria-hidden="true"><span /></div>
@@ -272,11 +272,21 @@ const App = function() {
 						<h1>GRAB THE <span>MIC</span></h1>
 					</div>
 				</div>
-				<div className="player-setup" aria-label="Player setup">
-					<span className="player-setup-label">PLAYERS</span>
-					<button type="button" aria-label="Remove a player" disabled={phase !== 'ready' || players.length <= 2} onClick={removePlayer}>−</button>
-					<strong>{players.length}</strong>
-					<button type="button" aria-label="Add a player" disabled={phase !== 'ready' || players.length >= MAX_PLAYERS} onClick={addPlayer}>+</button>
+				<div className={`player-setup${phase === 'ready' ? ' setup-ready' : ' setup-locked'}`} role="group" aria-label="Player setup">
+					{phase === 'ready' ? (
+						<>
+							<span className="player-setup-label">PLAYERS</span>
+							<button type="button" aria-label="Remove a player" disabled={players.length <= 2} onClick={removePlayer}>−</button>
+							<strong aria-live="polite">{players.length}</strong>
+							<button type="button" aria-label="Add a player" disabled={players.length >= MAX_PLAYERS} onClick={addPlayer}>+</button>
+						</>
+					) : (
+						<>
+							<strong>{players.length}</strong>
+							<span className="player-setup-label">{players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span>
+						</>
+					)}
+					<span className="win-condition">FIRST TO {POINTS_TO_WIN} WINS</span>
 				</div>
 			</header>
 
@@ -342,7 +352,10 @@ const App = function() {
 
 					{canAdvance && (
 						<button className="round-advance" type="button" aria-label={nextActionLabel} onClick={startRound}>
-							<span className="next-button">{phase === 'ready' ? 'REVEAL FIRST WORD' : 'NEXT WORD'} <span aria-hidden="true">↗</span></span>
+							<span className="advance-copy">
+								<span className="advance-hint">TAP ANYWHERE TO</span>
+								<span className="next-button">{phase === 'ready' ? 'REVEAL FIRST WORD' : 'NEXT WORD'} <span aria-hidden="true">↗</span></span>
+							</span>
 						</button>
 					)}
 				</section>
