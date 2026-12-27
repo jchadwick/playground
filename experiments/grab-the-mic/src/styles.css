@@ -316,6 +316,20 @@ h1 span {
 	justify-content: center;
 }
 
+/* Rotate each pad in place so player positions stay fixed. */
+.pad-row:first-child .buzzer, .opposite-word {
+	rotate: 180deg;
+}
+
+.prompt-area:has(.opposite-word) {
+	justify-content: space-evenly;
+}
+
+.prompt-area:has(.opposite-word) .prompt-word {
+	font-size: min(var(--word-fit, var(--fit, 31cqw)), 43cqh);
+}
+
+
 .prompt-word {
 	color: var(--cream);
 	font-size: min(var(--word-fit, 32cqw), 92cqh);

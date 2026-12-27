@@ -372,6 +372,9 @@ const App = function() {
 					</div>
 
 					<div className="prompt-area" aria-live="polite">
+						{players.length > 2 && (phase === 'playing' || answering) && (
+							<div className="prompt-word opposite-word" data-length={word.length} aria-hidden="true">{word}</div>
+						)}
 						<div className={`prompt-word${word === '' ? ' prompt-empty' : ''}`} data-length={word.length}>
 							{phase === 'round-over' ? result : word || 'READY?'}
 						</div>
