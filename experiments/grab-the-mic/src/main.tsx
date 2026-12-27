@@ -3,21 +3,27 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { installExperimentMenu } from '../../../shared/experiment-menu';
 
+import counts from './words.json';
+
 const settings = document.createElement('div');
 installExperimentMenu(settings);
 const MAX_PLAYERS = 10;
-const WORDS = [
-	'LOVE', 'DANCE', 'NIGHT', 'HEART', 'FIRE', 'HOME', 'BLUE', 'RUN', 'DREAM', 'LIGHT',
-	'RAIN', 'DAY', 'SWEET', 'FEEL', 'HIGH', 'CRAZY', 'WORLD', 'FREE', 'WILD', 'TIME',
-	'BABY', 'STAR', 'MONEY', 'WATER', 'MAGIC', 'HAPPY', 'GOLD', 'KISS', 'ROAD', 'SUN',
-	'MOON', 'SKY', 'SOUL', 'HAND', 'EYES', 'FACE', 'SMILE', 'TEARS', 'CRY', 'LAUGH',
-	'SING', 'MUSIC', 'SONG', 'SOUND', 'BEAT', 'ROCK', 'ROLL', 'RADIO', 'PARTY', 'MOVE',
-	'STAY', 'GO', 'COME', 'BACK', 'LEAVE', 'STOP', 'START', 'WAIT', 'FALL', 'FLY',
-	'HOLD', 'TOUCH', 'CALL', 'NAME', 'SAY', 'TELL', 'KNOW', 'WANT', 'NEED', 'GIVE',
-	'LIFE', 'LIVE', 'GOOD', 'BAD', 'TRUE', 'WRONG', 'RIGHT', 'ALONE', 'AGAIN', 'ALWAYS',
-	'RED', 'BLACK', 'WHITE', 'GREEN', 'COLD', 'HOT', 'WIND', 'SNOW', 'SEA', 'RIVER',
-	'CITY', 'STREET', 'CAR', 'TRAIN', 'LONG', 'WAY', 'AWAY', 'LIGHTS', 'SHINE', 'GIRL',
-];
+const frequencies: Record<string, number> = counts;
+const historyKey = 'playground:mic:seen';
+const sortedCounts = Object.values(counts).sort((a, b) => a - b);
+const cutoff = sortedCounts[Math.floor(sortedCounts.length / 3)] ?? 0;
+
+function loadHistory(): string[] {
+	try {
+		const saved: unknown = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
+		if (Array.isArray(saved)) return [...new Set<string>(saved.filter(w => Object.hasOwn(counts, w)))];
+	} catch { /* Private browsing can block storage. */ }
+	return [];
+}
+
+function saveHistory(words: string[]): void {
+	try { localStorage.setItem(historyKey, JSON.stringify(words)); } catch { /* Keep playing in memory. */ }
+}
 
 const PLAYER_COLORS = ['coral', 'cyan', 'gold', 'violet', 'lime', 'blue', 'pink', 'orange', 'yellow', 'teal'] as const;
 type PlayerColor = (typeof PLAYER_COLORS)[number];
@@ -35,15 +41,14 @@ const makePlayer = function(id: number): Player {
 	return { id, name: `PLAYER ${id}`, color, score: 0 };
 };
 
-const shuffleWords = function(previous = ''): string[] {
-	const deck = [...new Set(WORDS)];
+const shuffleWords = function(seen: string[]): string[] {
+	const deck = Object.keys(counts).filter(w => !seen.includes(w));
 	for (let i = deck.length - 1; i > 0; i--) {
 		const j = Math.floor(Math.random() * (i + 1));
 		const a = deck[i];
 		const b = deck[j];
 		if (a !== undefined && b !== undefined) [deck[i], deck[j]] = [b, a];
 	}
-	if (deck[0] === previous) return [...deck.slice(1), previous];
 	return deck;
 };
 
@@ -55,9 +60,12 @@ const playerKey = function(index: number, total: number): string {
 const App = function() {
 	const [phase, setPhase] = useState<Phase>('ready');
 	const [players, setPlayers] = useState<Player[]>([makePlayer(1), makePlayer(2)]);
-	const [deck, setDeck] = useState(() => shuffleWords());
-	const [drawn, setDrawn] = useState(0);
-	const word = phase === 'ready' ? '' : deck[drawn - 1] ?? '';
+	const [history, setHistory] = useState(loadHistory);
+	const [deck, setDeck] = useState(() => shuffleWords(history));
+	const [word, setWord] = useState('');
+	const points = word && (frequencies[word] ?? 0) <= cutoff ? 2 : 1;
+	const [answerSeconds, setAnswerSeconds] = useState(10);
+	const buzzLock = useRef(false);
 	const [roundSeconds, setRoundSeconds] = useState(10);
 	const [pointsToWin, setPointsToWin] = useState(5);
 	const [secondsRemaining, setSecondsRemaining] = useState(roundSeconds);
@@ -107,12 +115,14 @@ const App = function() {
 	const startRound = useCallback(function(): void {
 		enableAudio();
 		timeoutPlayedRef.current = false;
-		if (drawn === deck.length) {
-			setDeck(shuffleWords(deck[drawn - 1]));
-			setDrawn(1);
-		} else {
-			setDrawn(drawn + 1);
-		}
+		const [next, ...rest] = deck;
+		if (!next) return;
+		const updated = [...history, next];
+		setHistory(updated);
+		saveHistory(updated);
+		setDeck(rest);
+		setWord(next);
+		buzzLock.current = false;
 		setRoundNumber(function(current) { return current + 1; });
 		setSecondsRemaining(roundSeconds);
 		setPausedMs(roundSeconds * 1000);
@@ -121,10 +131,10 @@ const App = function() {
 		setMuted([]);
 		setRoundMessage('Think of a song lyric that contains this word.');
 		setPhase('playing');
-	}, [deck, drawn, enableAudio, roundSeconds]);
+	}, [deck, history, enableAudio, roundSeconds]);
 
 	const buzz = useCallback(function(playerId: number): void {
-		if (phase !== 'playing' || muted.includes(playerId)) return;
+		if (phase !== 'playing' || buzzLock.current || muted.includes(playerId)) return;
 		if (deadline === null || Date.now() >= deadline) {
 			playKlaxon();
 			setSecondsRemaining(0);
@@ -134,39 +144,41 @@ const App = function() {
 			return;
 		}
 
-		const remainingMs = Math.max(0, deadline - Date.now());
-		setSecondsRemaining(Math.max(1, Math.ceil(remainingMs / 1000)));
-		setPausedMs(remainingMs);
-		setDeadline(null);
+		buzzLock.current = true;
+		setPausedMs(Math.max(1, deadline - Date.now()));
+		setSecondsRemaining(answerSeconds);
+		setDeadline(Date.now() + answerSeconds * 1000);
 		setClaimedPlayerId(playerId);
 		setPhase('judging');
-	}, [deadline, muted, phase, playKlaxon]);
+	}, [answerSeconds, deadline, muted, phase, playKlaxon]);
 
 	const approveAnswer = useCallback(function(): void {
 		if (phase !== 'judging' || claimedPlayerId === null) return;
 		const player = players.find(function(candidate) { return candidate.id === claimedPlayerId; });
 		if (!player) return;
 
-		const nextScore = player.score + 1;
+		const nextScore = player.score + points;
 		setPlayers(function(current) {
 			return current.map(function(candidate) {
 				return candidate.id === claimedPlayerId ? { ...candidate, score: nextScore } : candidate;
 			});
 		});
 		setDeadline(null);
-		setRoundMessage(`${player.name} gets the point!`);
+		setRoundMessage(`${player.name} +${points}!`);
 		if (nextScore >= pointsToWin) {
 			setWinnerId(claimedPlayerId);
 			setPhase('won');
 			return;
 		}
 		setPhase('round-over');
-	}, [claimedPlayerId, phase, players, pointsToWin]);
+	}, [claimedPlayerId, phase, players, points, pointsToWin]);
 
 	const rejectAnswer = useCallback(function(): void {
 		if (phase !== 'judging' || claimedPlayerId === null) return;
 
 		const player = players.find(function(candidate) { return candidate.id === claimedPlayerId; });
+		buzzLock.current = false;
+		timeoutPlayedRef.current = false;
 		setMuted([...muted, claimedPlayerId]);
 		setClaimedPlayerId(null);
 		setRoundMessage(`${player?.name ?? 'That player'} is out for this word.`);
@@ -184,6 +196,7 @@ const App = function() {
 	const rematch = useCallback(function(): void {
 		timeoutPlayedRef.current = false;
 		setPhase('ready');
+		setWord('');
 		setPlayers(function(current) {
 			return current.map(function(player) { return { ...player, score: 0 }; });
 		});
@@ -198,7 +211,7 @@ const App = function() {
 	}, [roundSeconds]);
 
 	useEffect(function(): (() => void) | undefined {
-		if (phase !== 'playing' || deadline === null) return undefined;
+		if ((phase !== 'playing' && phase !== 'judging') || deadline === null) return undefined;
 
 		const interval = window.setInterval(function(): void {
 			const remainingMs = Math.max(0, deadline - Date.now());
@@ -208,6 +221,7 @@ const App = function() {
 				window.clearInterval(interval);
 				playKlaxon();
 				setDeadline(null);
+				if (phase === 'judging') return;
 				setRoundMessage("Time's up. No point this round.");
 				setPhase('round-over');
 			}
@@ -238,8 +252,9 @@ const App = function() {
 		return function(): void { window.removeEventListener('keydown', onKeyDown); };
 	}, [buzz, players]);
 
-	const progress = (secondsRemaining / roundSeconds) * 100;
-	const isUrgent = phase === 'playing' && secondsRemaining <= 3;
+	const answering = phase === 'judging';
+	const progress = (secondsRemaining / (answering ? answerSeconds : roundSeconds)) * 100;
+	const isUrgent = (phase === 'playing' || answering) && secondsRemaining <= 3;
 	const claimedPlayer = players.find(function(player) { return player.id === claimedPlayerId; });
 	const winningPlayer = players.find(function(player) { return player.id === winnerId; });
 	// Keep the first four players at the corners as others join.
@@ -249,6 +264,7 @@ const App = function() {
 	const renderBuzzer = function(player: Player): ReactElement {
 		const isMuted = muted.includes(player.id);
 		const isClaimed = claimedPlayerId === player.id;
+		const label = isMuted ? 'OUT' : isClaimed ? (answering ? 'YOUR MIC' : '+' + points) : 'GRAB';
 		const isDisabled = phase !== 'playing' || isMuted;
 		const shortcut = playerKey(player.id - 1, players.length);
 		return (
@@ -258,17 +274,18 @@ const App = function() {
 				type="button"
 				disabled={isDisabled}
 				aria-label={`${player.name}, ${player.score} points, grab the mic${isMuted ? ', muted this round' : ''}`}
-				onClick={function(): void { buzz(player.id); }}
+				onPointerDown={event => { if (event.button === 0) buzz(player.id); }}
+				onClick={event => { if (event.detail === 0) buzz(player.id); }}
 			>
 				<span className="buzzer-topline"><span>{players.length > 2 ? `P${player.id}` : player.name}</span><kbd>{shortcut}</kbd></span>
-				<strong>{isMuted ? 'MUTED' : isClaimed ? 'YOUR MIC' : players.length > 2 ? 'GRAB' : 'GRAB IT'}</strong>
-				<span className="buzzer-subline">{isMuted ? 'next word' : players.length > 2 ? `${player.score} / ${pointsToWin}` : `${player.score} / ${pointsToWin} points`}</span>
+				<strong>{label}</strong>
+				<span className="pad-score">{player.score}</span>
 			</button>
 		);
 	};
 
 	const canAdvance = phase === 'ready' || phase === 'round-over';
-	const nextActionLabel = drawn === deck.length ? 'Shuffle new deck' : phase === 'ready' ? 'Reveal first word' : 'Next word';
+	const nextActionLabel = !deck.length ? 'New game · reset words' : phase === 'ready' ? 'Reveal first word' : 'Next word';
 
 	return (
 		<main className={`game-shell player-count-${players.length} phase-${phase}`}>
@@ -291,12 +308,17 @@ const App = function() {
 							{Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
 						</select>
 					</label>
-					<label>Seconds per word
+					<label>Buzz timer (sec)
 						<select value={roundSeconds} onChange={event => {
 							const seconds = Number(event.target.value);
 							setRoundSeconds(seconds);
 							setSecondsRemaining(seconds);
 						}}>
+							{[5, 10, 15, 20, 30].map(value => <option key={value}>{value}</option>)}
+						</select>
+					</label>
+					<label>Answer timer (sec)
+						<select value={answerSeconds} onChange={event => setAnswerSeconds(Number(event.target.value))}>
 							{[5, 10, 15, 20, 30].map(value => <option key={value}>{value}</option>)}
 						</select>
 					</label>
@@ -315,8 +337,9 @@ const App = function() {
 				)}
 				<section className={`round-card${isUrgent ? ' urgent' : ''}`} aria-label="Current round">
 					<div className="round-topline">
-						<span className="round-label">ROUND {String(Math.max(roundNumber, 1)).padStart(2, '0')}</span>
-						<div className="timer-readout" role="timer" aria-label={`${secondsRemaining} seconds remaining`}>
+						<span className="round-label">{answering ? 'ANSWER' : phase === 'ready' ? 'FIRST TO ' + pointsToWin : 'ROUND ' + roundNumber}</span>
+						{word && <span className="value">{points} PT{points === 2 ? 'S' : ''}</span>}
+						<div className="timer-readout" role="timer" aria-label={`${answering ? "Answer" : "Buzz"} timer, ${secondsRemaining} seconds remaining`}>
 							<span className="timer-dot" aria-hidden="true" />
 							<span>{String(secondsRemaining).padStart(2, '0')}</span>
 							<small>SEC</small>
@@ -327,22 +350,25 @@ const App = function() {
 					</div>
 
 					<div className="prompt-area" aria-live="polite">
-						<p className="prompt-caption">{phase === 'ready' ? 'FLIP A WORD CARD' : 'THE WORD IS'}</p>
+						{answering && claimedPlayer && <p className={`singer player-${claimedPlayer.color}`}>{claimedPlayer.name} HAS THE MIC</p>}
 						<div className={`prompt-word${word === '' ? ' prompt-empty' : ''}`}>
-							{word === '' ? 'READY?' : word}
+							{phase === 'round-over' ? 'SCORES' : word === '' ? 'READY?' : word}
 						</div>
-						<p className="round-message">
-							{phase === 'judging' && claimedPlayer
-								? `${claimedPlayer.name} has the mic. Sing a lyric containing “${word}”.`
-								: roundMessage}
-						</p>
+						{!answering && <p className="round-message">{roundMessage}</p>}
+						{phase === 'round-over' && (
+							<div className="standings" aria-label="Scores">
+								{[...players].sort((a, b) => b.score - a.score).map(p => (
+									<span key={p.id} className={`player-${p.color}`}>P{p.id} <b>{p.score}</b></span>
+								))}
+							</div>
+						)}
 					</div>
 
 					{phase === 'judging' && claimedPlayer && (
 						<div className={`judge-panel player-${claimedPlayer.color}`} role="group" aria-label="Judge the answer">
-							<p><strong>Does the lyric count?</strong><span>The group decides. Keep lyrics off the screen.</span></p>
+							{secondsRemaining === 0 && <p role="status">Time’s up! Was it in time?</p>}
 							<div className="judge-actions">
-								<button className="judge-yes" type="button" onClick={approveAnswer}>COUNTS +1</button>
+								<button className="judge-yes" type="button" onClick={approveAnswer}>GOT IT +{points}</button>
 								<button className="judge-no" type="button" onClick={rejectAnswer}>MISS</button>
 							</div>
 						</div>
@@ -357,7 +383,12 @@ const App = function() {
 					)}
 
 					{canAdvance && (
-						<button className="round-advance" type="button" aria-label={nextActionLabel} onClick={startRound}>
+						<button className="round-advance" type="button" aria-label={nextActionLabel} onClick={deck.length ? startRound : () => {
+							setHistory([]);
+							saveHistory([]);
+							setDeck(shuffleWords([]));
+							rematch();
+						}}>
 							<span className="next-button">{nextActionLabel}</span>
 						</button>
 					)}

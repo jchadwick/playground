@@ -814,3 +814,122 @@ kbd {
 		transition-duration: 0.01ms !important;
 	}
 }
+
+/* Keep the score and player identity visible throughout the round. */
+.buzzers .buzzer, .pad-row .buzzer {
+	container-type: inline-size;
+	align-items: center;
+	justify-content: center;
+	gap: min(0.5rem, 0.65dvh);
+	padding: 0.25rem;
+}
+
+.buzzer .pad-score {
+	order: -1;
+	font-size: min(42cqw, 10dvh, 5.5rem);
+	line-height: 1;
+	font-weight: 900;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.06em;
+}
+
+.buzzer .buzzer-topline {
+	order: -2;
+	font-size: clamp(0.8rem, 11cqw, 1.4rem);
+}
+
+.buzzers .buzzer strong, .pad-row .buzzer strong {
+	margin: 0;
+	font-size: min(16cqw, 3.4dvh, 2rem);
+}
+
+.game-shell .buzzer:disabled { opacity: 0.85; }
+.phase-judging .buzzer:disabled:not(.claimed),
+.phase-won .buzzer:disabled:not(.claimed),
+.phase-playing .buzzer:disabled {
+	filter: grayscale(1);
+	opacity: 0.38;
+}
+.game-shell .buzzer.claimed {
+	opacity: 1;
+	outline: 3px solid white;
+	outline-offset: -4px;
+}
+
+.value, .singer {
+	font-weight: 900;
+	color: #ffdb86;
+	letter-spacing: 0.04em;
+}
+.singer {
+	color: var(--player-color);
+	font-size: clamp(1rem, 5cqw, 2rem);
+	margin: 0;
+}
+.timer-readout { font-size: clamp(1.4rem, 4dvh, 2.25rem); }
+.phase-judging .judge-panel {
+	display: block;
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	width: 100%;
+}
+.phase-judging .judge-panel p {
+	display: block;
+	margin: 0 0 0.2rem;
+	font-size: 0.82rem;
+}
+.game-shell .judge-actions button {
+	flex: 1;
+	min-height: clamp(52px, 9dvh, 96px);
+	padding: 0.35rem;
+	font-size: clamp(1rem, 4.6cqw, 1.75rem);
+	border-radius: 0.85rem;
+	letter-spacing: 0;
+}
+.judge-no { background: #87334a; }
+.game-shell .next-button {
+	min-height: 52px;
+	min-width: min(70cqw, 22rem);
+	font-size: 1rem;
+}
+.phase-round-over .prompt-word { font-size: 1rem; letter-spacing: 0.1em; }
+.standings {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	width: 100%;
+	gap: 0.35rem;
+	margin-top: 0.45rem;
+}
+.standings span {
+	color: var(--player-color);
+	background: #130c1e;
+	padding: 0.25rem 0.45rem;
+	border-radius: 0.5rem;
+	font-size: clamp(0.7rem, 3cqw, 1rem);
+	font-weight: 800;
+}
+.standings b { font-size: 1.6em; }
+.phase-round-over .round-topline, .phase-round-over .timer-track { display: none; }
+.phase-round-over .prompt-area, .phase-judging .prompt-area { min-height: 0; padding: 0; }
+.phase-round-over .round-message { margin: 0; }
+@media (max-height: 620px) {
+	.phase-judging .timer-track, .phase-round-over .prompt-word { display: none; }
+	.phase-judging .prompt-word { font-size: 7dvh; }
+	.phase-judging .singer { font-size: 0.9rem; }
+	.game-shell .judge-actions button, .game-shell .next-button { min-height: 44px; }
+	.standings { gap: 0.16rem; margin-top: 0.1rem; }
+	.standings span { padding: 0.1rem 0.28rem; }
+	.pad-row .buzzer .pad-score { font-size: min(32cqw, 7dvh); }
+}
+@media (max-height: 440px) {
+	.phase-judging .round-topline { position: static; }
+	.phase-judging .prompt-area { flex-direction: row; gap: 0.75rem; }
+	.phase-judging .judge-panel p { display: none; }
+	.pad-row .buzzer { flex-direction: row; }
+	.buzzer kbd, .pad-row .buzzer strong { display: none; }
+	.game-options { margin-block: 0; padding-bottom: 0; }
+	.game-options select { min-height: 28px; margin: 0; }
+}
