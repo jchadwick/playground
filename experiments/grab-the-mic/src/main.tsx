@@ -242,15 +242,15 @@ const App = function() {
 	const isUrgent = phase === 'playing' && secondsRemaining <= 3;
 	const claimedPlayer = players.find(function(player) { return player.id === claimedPlayerId; });
 	const winningPlayer = players.find(function(player) { return player.id === winnerId; });
-	const cornerGroups = [0, 1, 2, 3].map(function(corner) {
-		return players.filter(function(_, index) { return index % 4 === corner; });
-	});
+	// Keep the first four players at the corners as others join.
+	const top = players.filter(player => player.id <= 2 || (player.id > 4 && player.id % 2 === 1));
+	const bottom = players.filter(player => !top.includes(player));
 
-	const renderBuzzer = function(player: Player, index: number): ReactElement {
+	const renderBuzzer = function(player: Player): ReactElement {
 		const isMuted = muted.includes(player.id);
 		const isClaimed = claimedPlayerId === player.id;
 		const isDisabled = phase !== 'playing' || isMuted;
-		const shortcut = playerKey(index, players.length);
+		const shortcut = playerKey(player.id - 1, players.length);
 		return (
 			<button
 				className={`buzzer player-${player.color}${isClaimed ? ' claimed' : ''}`}
@@ -310,6 +310,9 @@ const App = function() {
 			)}
 
 			<section className={`play-area${players.length > 2 ? ' multi-player' : ' two-player'}`}>
+				{players.length > 2 && (
+					<section className="pad-row" aria-label="Top buzzers">{top.map(renderBuzzer)}</section>
+				)}
 				<section className={`round-card${isUrgent ? ' urgent' : ''}`} aria-label="Current round">
 					<div className="round-topline">
 						<span className="round-label">ROUND {String(Math.max(roundNumber, 1)).padStart(2, '0')}</span>
@@ -365,18 +368,7 @@ const App = function() {
 						{players.map(renderBuzzer)}
 					</section>
 				) : (
-					<section className="buzzers multi-player" aria-label="Player buzzers">
-						{cornerGroups.map(function(group, cornerIndex) {
-							return (
-								<div className={`buzzer-corner corner-${cornerIndex}`} key={cornerIndex}>
-									{group.map(function(player) {
-										const index = players.findIndex(function(candidate) { return candidate.id === player.id; });
-										return renderBuzzer(player, index);
-									})}
-								</div>
-							);
-						})}
-					</section>
+					<section className="pad-row" aria-label="Bottom buzzers">{bottom.map(renderBuzzer)}</section>
 				)}
 			</section>
 		</main>
