@@ -313,9 +313,23 @@ const App = function() {
 	return (
 		<main className={`game-shell player-count-${players.length} phase-${phase}`}>
 			<header className="masthead">
-				<div className="brand-lockup">
-					<h1 className="mobile-title">Grab the Mic</h1>
-				</div>
+				<svg className="mic-mark" viewBox="0 0 64 64" aria-hidden="true">
+					<defs>
+						<linearGradient id="stage" x1="0" y1="0" x2="1" y2="1">
+							<stop stopColor="#397eff" />
+							<stop offset="1" stopColor="#4921bb" />
+						</linearGradient>
+					</defs>
+					<rect width="64" height="64" rx="16" fill="url(#stage)" />
+					<g transform="rotate(42 32 32)">
+						<path fill="white" d="M25 34Q32 37 39 34L36 54Q32 58 28 54Z" />
+						<circle cx="32" cy="19" r="13" fill="white" />
+						<path d="M19 20H45" stroke="#3845d6" strokeWidth="3" />
+						<path d="M25 15H25.1M32 15H32.1M39 15H39.1M28.5 11H28.6M35.5 11H35.6" stroke="#3845d6" strokeWidth="3" strokeLinecap="round" />
+					</g>
+					<path fill="#ffdf71" d="M17 9Q18 17 25 18Q18 19 17 27Q16 19 9 18Q16 17 17 9ZM48 38Q49 43 54 44Q49 45 48 50Q47 45 42 44Q47 43 48 38Z" />
+				</svg>
+				<h1 className="mobile-title">Grab the Mic</h1>
 			</header>
 			{createPortal(
 				<fieldset className="game-options" disabled={phase !== 'ready'}>
@@ -346,7 +360,6 @@ const App = function() {
 							{[5, 10, 15, 20, 25].map(value => <option key={value}>{value}</option>)}
 						</select>
 					</label>
-					{phase !== 'ready' && <small>Reload to change settings and reset scores.</small>}
 				</fieldset>, settings
 			)}
 

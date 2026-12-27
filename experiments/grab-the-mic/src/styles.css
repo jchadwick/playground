@@ -11,14 +11,14 @@
 	padding: 10px clamp(10px, 3vw, 24px) max(12px, env(safe-area-inset-bottom));
 	user-select: none;
 }
-.masthead { display: flex; align-items: center; min-height: 46px; }
+.masthead { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.mic-mark { width: clamp(36px, 10vw, 44px); flex: none; }
 .mobile-title { font-size: clamp(24px, 6vw, 32px); }
 #playground-experiment-menu nav { max-height: calc(100dvh - 72px); overflow: auto; }
 .game-options { margin: 0 12px; }
 .game-options legend { font-weight: 650; }
 .game-options label { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .game-options select { min-width: 52px; min-height: 44px; color: var(--ui-accent); }
-.game-options small { display: block; max-width: 14rem; color: var(--ui-muted); }
 
 .play-area {
 	flex: 1;
