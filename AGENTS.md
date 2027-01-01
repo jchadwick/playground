@@ -1,5 +1,7 @@
 - Deployments only happen from the main branch so work can not be considered done until it is committed and pushed on main.  Subagents can create their own temporary work branches, but that work must be merged back into main in order to be considered done.
 - Ship small browser experiments for fast feedback. Make the core experience work and look good. Keep the code simple enough to change in the next round.
+- For single-player games, default to endless generated levels with increasing difficulty wherever the format supports it. Preserve a specific authored or established level set when the game calls for one. Adapt progression to performance so players who clear levels very quickly can jump several difficulty levels at once.
+- For multiplayer games, consider whether adaptive difficulty fits and recommend it as an option when useful. Only enable it on explicit request.
 - Keep each experiment portable in `experiments/<slug>/`. Use strict TypeScript and preserve unrelated edits.
 - Give routine changes one quick check of the main behavior. Add tests when they catch a meaningful regression.
 - Make small commits and push playable milestones promptly so the user can try them from a headless workflow.

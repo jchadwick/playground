@@ -1,17 +1,21 @@
 import Phaser from 'phaser';
 import { installNativeMenu } from '../../../shared/native-menu';
 import { pour, solved } from './puzzle';
-import { difficulty, generate } from './generator';
+import { difficulty, generate, levelJump } from './generator';
 import { colors, drawTube } from './glass';
 
 const uninstall = installNativeMenu();
 const key = 'prism-pour:level';
 let level = 0;
 let stage = 0;
+let elapsed = 0;
 try {
-	const [saved, part] = (localStorage.getItem(key) ?? '').split('/').map(Number);
+	const [saved, part, duration] = (localStorage.getItem(key) ?? '').split('/').map(Number);
 	if (saved !== undefined && Number.isSafeInteger(saved) && saved >= 0) level = saved;
 	if (part !== undefined && Number.isInteger(part) && part >= 0 && part < difficulty(level, 0).stages) stage = part;
+	// Older saves have no timings for completed boards. Resume at normal pace.
+	if (stage > 0) elapsed = duration !== undefined && Number.isFinite(duration) && duration > 0
+		? duration : (level + 5) * 4001;
 } catch { /* Play without storage. */ }
 
 const element = (id: string) => {
@@ -37,6 +41,10 @@ const create = function(this: Phaser.Scene) {
 	let history: string[][] = [];
 	let selected = -1;
 	let busy = false;
+	let playing = false;
+	this.events.on('update', (_time: number, delta: number) => {
+		if (playing && !document.hidden) elapsed += delta;
+	});
 	const position = (i: number) => {
 		const split = Math.ceil(board.length / 2);
 		const top = i < split;
@@ -92,7 +100,8 @@ const create = function(this: Phaser.Scene) {
 		undo.toggleAttribute('disabled', !moves);
 		restart.hidden = won;
 		next.hidden = !won;
-		next.textContent = stage + 1 < stages ? 'Next board' : 'Next level';
+		if (won) playing = false;
+		next.textContent = stage + 1 < stages ? 'Next board' : 'Go to level ' + (level + 1 + levelJump(level, elapsed));
 		board.forEach((tube, i) => {
 			const button = targets.children.item(i);
 			button?.setAttribute('aria-pressed', String(i === selected));
@@ -104,6 +113,7 @@ const create = function(this: Phaser.Scene) {
 
 	const tap = (i: number) => {
 		if (busy || solved(board)) return;
+		if (board[i]) playing = true;
 		if (selected < 0 || selected === i) {
 			selected = selected === i || !board[i] ? -1 : i;
 			refresh();
@@ -130,6 +140,7 @@ const create = function(this: Phaser.Scene) {
 
 	const start = () => {
 		if (busy) return;
+		playing = false;
 		board = generate(level, stage).board;
 		history = [];
 		selected = -1;
@@ -146,18 +157,21 @@ const create = function(this: Phaser.Scene) {
 	};
 	undo.onclick = () => {
 		if (busy) return;
+		playing = true;
 		board = history.pop() ?? board;
 		selected = -1;
 		refresh();
 	};
 	restart.onclick = start;
 	next.onclick = () => {
+		if (busy || !solved(board)) return;
 		stage++;
 		if (stage >= difficulty(level, 0).stages) {
-			level++;
+			level += levelJump(level, elapsed);
 			stage = 0;
+			elapsed = 0;
 		}
-		try { localStorage.setItem(key, level + '/' + stage); } catch { /* Session only. */ }
+		try { localStorage.setItem(key, [level, stage, elapsed].join('/')); } catch { /* Session only. */ }
 		start();
 	};
 	start();

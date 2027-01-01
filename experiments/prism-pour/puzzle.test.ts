@@ -1,6 +1,17 @@
 import { expect, test } from 'bun:test';
 import { pour, solved } from './src/puzzle';
-import { difficulty, generate } from './src/generator';
+import { difficulty, generate, levelJump } from './src/generator';
+
+test('fast clears jump levels according to time across the entire puzzle', () => {
+	expect(levelJump(0, 10000)).toBe(3);
+	expect(levelJump(0, 10001)).toBe(2);
+	expect(levelJump(0, 20000)).toBe(2);
+	expect(levelJump(0, 20001)).toBe(1);
+	// Level 12 requires 16 pours split across two boards.
+	expect(levelJump(11, 32000)).toBe(3);
+	expect(levelJump(11, 48000)).toBe(2);
+	expect(levelJump(11, 65000)).toBe(1);
+});
 
 test('only matching layers transfer, up to capacity', () => {
 	expect(pour(['ryyy', 'yy'], 0, 1)).toEqual(['ry', 'yyyy']);

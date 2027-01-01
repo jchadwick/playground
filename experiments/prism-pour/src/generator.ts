@@ -1,5 +1,11 @@
 import { complete } from './puzzle';
 
+// Compare active play time against the optimal pour count across all boards.
+export const levelJump = (level: number, elapsedMs: number) => {
+	const perPour = elapsedMs / (level + 5);
+	return perPour <= 2000 ? 3 : perPour <= 4000 ? 2 : 1;
+};
+
 // Spread the move budget over phone-sized boards as levels grow.
 export const difficulty = (level: number, stage: number) => {
 	const total = level + 5;
