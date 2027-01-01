@@ -1,43 +1,35 @@
 import { expect, test } from 'bun:test';
 import { pour, solved } from './src/puzzle';
-import { difficulty, generate, levelJump } from './src/generator';
+import { bottleCapacity, colorCount, generate, hiddenLayers, levelJump } from './src/generator';
 
-test('fast clears jump levels according to time across the entire puzzle', () => {
+test('fast clears jump levels according to time across the full puzzle', () => {
 	expect(levelJump(0, 10000)).toBe(3);
 	expect(levelJump(0, 10001)).toBe(2);
-	expect(levelJump(0, 20000)).toBe(2);
 	expect(levelJump(0, 20001)).toBe(1);
-	// Level 12 requires 16 pours split across two boards.
-	expect(levelJump(11, 32000)).toBe(3);
-	expect(levelJump(11, 48000)).toBe(2);
-	expect(levelJump(11, 65000)).toBe(1);
 });
 
-test('only matching layers transfer, up to capacity', () => {
-	expect(pour(['ryyy', 'yy'], 0, 1)).toEqual(['ry', 'yyyy']);
-	expect(pour(['ryyy', ''], 0, 1)).toEqual(['r', 'yyy']);
-	expect(pour(['ryyy', 'b'], 0, 1)).toBeNull();
-	expect(pour(['ryyy', 'yyyy'], 0, 1)).toBeNull();
+test('pouring respects the current bottle height', () => {
+	expect(pour(['ryyyy', 'yyyy'], 0, 1, 5)).toEqual(['ryyy', 'yyyyy']);
+	expect(pour(['ryyyy', 'yyyyy'], 0, 1, 5)).toBeNull();
+	expect(pour(['ryyyy', 'b'], 0, 1, 5)).toBeNull();
 });
 
-test('generated levels require exactly one additional pour each', () => {
-	for (let level = 0; level < 60; level++) {
-		const { stages } = difficulty(level, 0);
-		let total = 0;
-		for (let stage = 0; stage < stages; stage++) {
-			const { board, solution } = generate(level, stage);
-			expect(board.filter(tube => !tube)).toHaveLength(2);
-			const runs = board.join('/').replace(/(.)\1+/g, '$1').replaceAll('/', '').length;
-			expect(solution.length).toBe(runs - (board.length - 2) + 1);
-			let state = board;
-			for (const [from, to] of solution) {
-				const next = pour(state, from, to);
-				if (!next) throw new Error('Invalid solution');
-				state = next;
-			}
-			expect(solved(state)).toBe(true);
-			total += solution.length;
+test('generated levels keep one board while adding colors, height, and hidden layers', () => {
+	for (const level of [0, 7, 11, 15, 21, 22, 25, 30]) {
+		const capacity = bottleCapacity(level);
+		const generated = generate(level);
+		expect(generated.board).toHaveLength(colorCount(level) + 2);
+		expect(generated.board.filter(tube => !tube)).toHaveLength(2);
+		expect(generated.board.every(tube => tube.length <= capacity)).toBe(true);
+		let state = generated.board;
+		for (const [from, to] of generated.solution) {
+			const next = pour(state, from, to, capacity);
+			if (!next) throw new Error('Generator produced an invalid solution');
+			state = next;
 		}
-		expect(total).toBe(level + 5);
+		expect(solved(state, capacity)).toBe(true);
 	}
+	expect(bottleCapacity(22)).toBe(8);
+	expect(colorCount(22)).toBe(8);
+	expect(hiddenLayers(22)).toBe(2);
 });

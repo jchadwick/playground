@@ -11,7 +11,7 @@ export const experiments: readonly Experiment[] = [
 		kind: 'game',
 		title: 'Prism Pour',
 		href: './experiments/prism-pour/',
-		description: 'Sort the colors into separate tubes. Each new level takes at least one more pour.',
+		description: 'Sort hidden layers of color through taller tubes as each level grows more challenging.',
 	},
 	{
 		kind: 'game',

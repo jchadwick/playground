@@ -1,20 +1,17 @@
 import Phaser from 'phaser';
 import { installNativeMenu } from '../../../shared/native-menu';
 import { pour, solved } from './puzzle';
-import { difficulty, generate, levelJump } from './generator';
+import { bottleCapacity, generate, hiddenLayers, levelJump } from './generator';
 import { colors, drawTube } from './glass';
 
 const uninstall = installNativeMenu();
-const key = 'prism-pour:level';
+const key = 'prism-pour:progress:v2';
 let level = 0;
-let stage = 0;
 let elapsed = 0;
 try {
-	const [saved, part, duration] = (localStorage.getItem(key) ?? '').split('/').map(Number);
+	const [saved, , duration] = (localStorage.getItem(key) ?? localStorage.getItem('prism-pour:level') ?? '').split('/').map(Number);
 	if (saved !== undefined && Number.isSafeInteger(saved) && saved >= 0) level = saved;
-	if (part !== undefined && Number.isInteger(part) && part >= 0 && part < difficulty(level, 0).stages) stage = part;
-	// Older saves have no timings for completed boards. Resume at normal pace.
-	if (stage > 0) elapsed = duration !== undefined && Number.isFinite(duration) && duration > 0
+	elapsed = duration !== undefined && Number.isFinite(duration) && duration > 0
 		? duration : (level + 5) * 4001;
 } catch { /* Play without storage. */ }
 
@@ -28,11 +25,11 @@ const restart = element('restart');
 const next = element('next');
 const targets = element('targets');
 const names: Record<string, string> = {
-	r: 'pink', b: 'blue', y: 'yellow', g: 'green', p: 'purple', o: 'orange',
+	r: 'pink', b: 'blue', y: 'yellow', g: 'green', p: 'purple', o: 'orange', c: 'cyan', t: 'magenta',
 };
 
 const create = function(this: Phaser.Scene) {
-	const texture = this.textures.createCanvas('glass', 800, 1000);
+	const texture = this.textures.createCanvas('glass', 800, 1200);
 	if (!texture) throw new Error('Could not create board');
 	this.add.image(0, 0, 'glass').setOrigin(0);
 	const ctx = texture.context;
@@ -42,6 +39,8 @@ const create = function(this: Phaser.Scene) {
 	let selected = -1;
 	let busy = false;
 	let playing = false;
+	let capacity = bottleCapacity(level);
+	let hidden = hiddenLayers(level);
 	this.events.on('update', (_time: number, delta: number) => {
 		if (playing && !document.hidden) elapsed += delta;
 	});
@@ -49,7 +48,7 @@ const create = function(this: Phaser.Scene) {
 		const split = Math.ceil(board.length / 2);
 		const top = i < split;
 		const count = top ? split : board.length - split;
-		return { x: ((top ? i : i - split) + .5) * 400 / count, y: top ? 50 : 285 };
+		return { x: ((top ? i : i - split) + .5) * 400 / count, y: top ? 30 : 330 };
 	};
 
 	const paint = (moving = -1, destination = -1, progress = 0) => {
@@ -58,13 +57,14 @@ const create = function(this: Phaser.Scene) {
 			ctx.save();
 			ctx.translate(x, y);
 			ctx.rotate(tilt);
-			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i)));
+			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i, capacity)), capacity, Math.min(hidden, tube.length));
 			ctx.restore();
 		};
 		board.forEach((tube, i) => {
 			const { x, y } = position(i);
 			ctx.beginPath();
-			ctx.ellipse(x, y + 178, 32, 5, 0, 0, Math.PI * 2);
+			const tubeHeight = Math.min(262, 172 + (capacity - 4) * 14);
+			ctx.ellipse(x, y + tubeHeight + 6, 32, 5, 0, 0, Math.PI * 2);
 			ctx.fillStyle = '#55468a24';
 			ctx.fill();
 			if (i !== moving) tubeAt(i, tube, x, y - (selected === i ? 12 : 0));
@@ -91,28 +91,27 @@ const create = function(this: Phaser.Scene) {
 	};
 
 	const refresh = () => {
-		const won = solved(board);
+		const won = solved(board, capacity);
 		const moves = history.length;
-		const { stages } = difficulty(level, stage);
-		const part = stages > 1 ? ' · Board ' + (stage + 1) + '/' + stages : '';
-		element('status').textContent = 'Level ' + (level + 1) + part + (won ? ' complete' : '') +
+		element('status').textContent = 'Level ' + (level + 1) + (won ? ' complete' : '') +
 			' · ' + moves + (moves === 1 ? ' move' : ' moves');
 		undo.toggleAttribute('disabled', !moves);
 		restart.hidden = won;
 		next.hidden = !won;
 		if (won) playing = false;
-		next.textContent = stage + 1 < stages ? 'Next board' : 'Go to level ' + (level + 1 + levelJump(level, elapsed));
+		next.textContent = 'Go to level ' + (level + 1 + levelJump(level, elapsed));
 		board.forEach((tube, i) => {
 			const button = targets.children.item(i);
 			button?.setAttribute('aria-pressed', String(i === selected));
-			button?.setAttribute('aria-label', 'Tube ' + (i + 1) + ', ' +
-				(tube.split('').reverse().map(c => names[c]).join(', ') || 'empty'));
+		button?.setAttribute('aria-label', 'Tube ' + (i + 1) + ', ' +
+			(tube.split('').slice(hidden).reverse().map(c => names[c] ?? 'teal').join(', ') || 'empty') +
+			', ' + Math.min(hidden, tube.length) + ' hidden layers');
 		});
 		paint();
 	};
 
 	const tap = (i: number) => {
-		if (busy || solved(board)) return;
+		if (busy || solved(board, capacity)) return;
 		if (board[i]) playing = true;
 		if (selected < 0 || selected === i) {
 			selected = selected === i || !board[i] ? -1 : i;
@@ -120,7 +119,7 @@ const create = function(this: Phaser.Scene) {
 			return;
 		}
 		const from = selected;
-		const result = pour(board, from, i);
+		const result = pour(board, from, i, capacity);
 		if (result) selected = -1;
 		busy = true;
 		this.tweens.addCounter({
@@ -141,7 +140,9 @@ const create = function(this: Phaser.Scene) {
 	const start = () => {
 		if (busy) return;
 		playing = false;
-		board = generate(level, stage).board;
+		capacity = bottleCapacity(level);
+		hidden = hiddenLayers(level);
+		board = generate(level).board;
 		history = [];
 		selected = -1;
 		targets.replaceChildren();
@@ -164,21 +165,17 @@ const create = function(this: Phaser.Scene) {
 	};
 	restart.onclick = start;
 	next.onclick = () => {
-		if (busy || !solved(board)) return;
-		stage++;
-		if (stage >= difficulty(level, 0).stages) {
-			level += levelJump(level, elapsed);
-			stage = 0;
-			elapsed = 0;
-		}
-		try { localStorage.setItem(key, [level, stage, elapsed].join('/')); } catch { /* Session only. */ }
+		if (busy || !solved(board, capacity)) return;
+		level += levelJump(level, elapsed);
+		elapsed = 0;
+		try { localStorage.setItem(key, [level, 0, elapsed].join('/')); } catch { /* Session only. */ }
 		start();
 	};
 	start();
 };
 
 const game = new Phaser.Game({
-	type: Phaser.CANVAS, parent: 'game', width: 800, height: 1000,
+	type: Phaser.CANVAS, parent: 'game', width: 800, height: 1200,
 	transparent: true, scene: { create }, audio: { noAudio: true },
 });
 window.addEventListener('pagehide', event => {
