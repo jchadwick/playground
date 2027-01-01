@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { pour, solved } from './src/puzzle';
-import { bottleCapacity, colorCount, generate, hiddenLayers, levelJump } from './src/generator';
+import { bottleCapacity, colorCount, generate, hiddenLayers, levelJump, tubeCapacities } from './src/generator';
 import { layerIsHidden } from './src/glass';
 
 test('fast clears jump levels according to time across the full puzzle', () => {
@@ -26,18 +26,23 @@ test('generated levels keep one board while adding colors, height, and hidden la
 	for (const level of [0, 7, 11, 15, 21, 22, 25, 30]) {
 		const capacity = bottleCapacity(level);
 		const generated = generate(level);
-		expect(generated.board).toHaveLength(colorCount(level) + 2);
-		expect(generated.board.filter(tube => !tube)).toHaveLength(2);
-		expect(generated.board.every(tube => tube.length <= capacity)).toBe(true);
+		const capacities = tubeCapacities(level);
+		expect(generated.board).toHaveLength(colorCount(level) + 1);
+		expect(generated.board.filter(tube => !tube)).toHaveLength(1);
+		expect(generated.board.every((tube, index) => tube.length <= (capacities[index] ?? capacity))).toBe(true);
+		const empty = generated.board.findIndex(tube => !tube);
+		expect(generated.capacities[empty]).toBe(Math.max(...generated.capacities));
 		let state = generated.board;
 		for (const [from, to] of generated.solution) {
-			const next = pour(state, from, to, capacity);
+			const next = pour(state, from, to, generated.capacities);
 			if (!next) throw new Error('Generator produced an invalid solution');
 			state = next;
 		}
-		expect(solved(state, capacity)).toBe(true);
+		expect(solved(state)).toBe(true);
 	}
 	expect(bottleCapacity(22)).toBe(8);
 	expect(colorCount(22)).toBe(8);
 	expect(hiddenLayers(22)).toBe(2);
+	expect(tubeCapacities(22)).toHaveLength(9);
+	expect(Math.max(...tubeCapacities(22))).toBeGreaterThan(Math.max(...tubeCapacities(22).slice(0, -1)));
 });

@@ -1,4 +1,4 @@
-import { complete } from './puzzle';
+import { sorted } from './puzzle';
 
 export const colors: Record<string, string> = {
 	r: '#ff496b', b: '#388bff', y: '#ffcf33', g: '#16ca99', p: '#a258ff', o: '#ff812e', c: '#25c9d8', t: '#ff72cc',
@@ -62,7 +62,7 @@ export const drawTube = (ctx: CanvasRenderingContext2D, tube: string, active: bo
 	ctx.fill();
 	ctx.lineWidth = legal ? 4 : 2;
 	ctx.stroke();
-	if (complete(tube)) {
+	if (sorted(tube)) {
 		ctx.beginPath();
 		ctx.arc(0, height - 40, 15, 0, Math.PI * 2);
 		ctx.fillStyle = '#19203b99';

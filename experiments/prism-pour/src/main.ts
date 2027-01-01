@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { installNativeMenu } from '../../../shared/native-menu';
 import { pour, solved } from './puzzle';
-import { bottleCapacity, generate, hiddenLayers, levelJump } from './generator';
+import { generate, hiddenLayers, levelJump, tubeCapacities } from './generator';
 import { colors, drawTube } from './glass';
 
 const uninstall = installNativeMenu();
@@ -39,7 +39,7 @@ const create = function(this: Phaser.Scene) {
 	let selected = -1;
 	let busy = false;
 	let playing = false;
-	let capacity = bottleCapacity(level);
+	let capacities = tubeCapacities(level);
 	let hidden = hiddenLayers(level);
 	this.events.on('update', (_time: number, delta: number) => {
 		if (playing && !document.hidden) elapsed += delta;
@@ -48,22 +48,23 @@ const create = function(this: Phaser.Scene) {
 		const split = Math.ceil(board.length / 2);
 		const top = i < split;
 		const count = top ? split : board.length - split;
-		return { x: ((top ? i : i - split) + .5) * 400 / count, y: top ? 30 : 330 };
+		return { x: ((top ? i : i - split) + .5) * 400 / count, y: top ? 30 : 320 };
 	};
 
 	const paint = (moving = -1, destination = -1, progress = 0) => {
-		ctx.clearRect(0, 0, 400, 500);
+		ctx.clearRect(0, 0, 400, 600);
 		const tubeAt = (i: number, tube: string, x: number, y: number, tilt = 0) => {
 			ctx.save();
 			ctx.translate(x, y);
 			ctx.rotate(tilt);
-			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i, capacity)), capacity, Math.min(hidden, tube.length));
+			const capacity = capacities[i] ?? 4;
+			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i, capacities)), capacity, Math.min(hidden, tube.length));
 			ctx.restore();
 		};
 		board.forEach((tube, i) => {
 			const { x, y } = position(i);
 			ctx.beginPath();
-			const tubeHeight = Math.min(262, 172 + (capacity - 4) * 14);
+			const tubeHeight = Math.min(270, 172 + ((capacities[i] ?? 4) - 4) * 14);
 			ctx.ellipse(x, y + tubeHeight + 6, 32, 5, 0, 0, Math.PI * 2);
 			ctx.fillStyle = '#55468a24';
 			ctx.fill();
@@ -91,7 +92,7 @@ const create = function(this: Phaser.Scene) {
 	};
 
 	const refresh = () => {
-		const won = solved(board, capacity);
+		const won = solved(board);
 		const moves = history.length;
 		element('status').textContent = 'Level ' + (level + 1) + (won ? ' complete' : '') +
 			' · ' + moves + (moves === 1 ? ' move' : ' moves');
@@ -111,7 +112,7 @@ const create = function(this: Phaser.Scene) {
 	};
 
 	const tap = (i: number) => {
-		if (busy || solved(board, capacity)) return;
+		if (busy || solved(board)) return;
 		if (board[i]) playing = true;
 		if (selected < 0 || selected === i) {
 			selected = selected === i || !board[i] ? -1 : i;
@@ -119,7 +120,7 @@ const create = function(this: Phaser.Scene) {
 			return;
 		}
 		const from = selected;
-		const result = pour(board, from, i, capacity);
+		const result = pour(board, from, i, capacities);
 		if (result) selected = -1;
 		busy = true;
 		this.tweens.addCounter({
@@ -140,9 +141,10 @@ const create = function(this: Phaser.Scene) {
 	const start = () => {
 		if (busy) return;
 		playing = false;
-		capacity = bottleCapacity(level);
+		const generated = generate(level);
+		board = generated.board;
+		capacities = generated.capacities;
 		hidden = hiddenLayers(level);
-		board = generate(level).board;
 		history = [];
 		selected = -1;
 		targets.replaceChildren();
@@ -165,7 +167,7 @@ const create = function(this: Phaser.Scene) {
 	};
 	restart.onclick = start;
 	next.onclick = () => {
-		if (busy || !solved(board, capacity)) return;
+		if (busy || !solved(board)) return;
 		level += levelJump(level, elapsed);
 		elapsed = 0;
 		try { localStorage.setItem(key, [level, 0, elapsed].join('/')); } catch { /* Session only. */ }
