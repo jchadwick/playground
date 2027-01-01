@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { pour, solved } from './src/puzzle';
 import { bottleCapacity, colorCount, generate, hiddenLayers, levelJump } from './src/generator';
+import { layerIsHidden } from './src/glass';
 
 test('fast clears jump levels according to time across the full puzzle', () => {
 	expect(levelJump(0, 10000)).toBe(3);
@@ -12,6 +13,13 @@ test('pouring respects the current bottle height', () => {
 	expect(pour(['ryyyy', 'yyyy'], 0, 1, 5)).toEqual(['ryyy', 'yyyyy']);
 	expect(pour(['ryyyy', 'yyyyy'], 0, 1, 5)).toBeNull();
 	expect(pour(['ryyyy', 'b'], 0, 1, 5)).toBeNull();
+});
+
+test('a hidden layer is revealed when the layers above it are removed', () => {
+	expect(layerIsHidden(0, 6, 2)).toBe(true);
+	expect(layerIsHidden(1, 6, 2)).toBe(true);
+	expect(layerIsHidden(1, 2, 2)).toBe(false);
+	expect(layerIsHidden(0, 1, 2)).toBe(false);
 });
 
 test('generated levels keep one board while adding colors, height, and hidden layers', () => {

@@ -4,6 +4,9 @@ export const colors: Record<string, string> = {
 	r: '#ff496b', b: '#388bff', y: '#ffcf33', g: '#16ca99', p: '#a258ff', o: '#ff812e', c: '#25c9d8', t: '#ff72cc',
 };
 
+export const layerIsHidden = (index: number, tubeLength: number, hiddenLayers: number) =>
+	index < hiddenLayers && tubeLength > index + 1;
+
 export const drawTube = (ctx: CanvasRenderingContext2D, tube: string, active: boolean, legal: boolean, capacity = 4, hidden = 0) => {
 	const height = Math.min(262, 172 + (capacity - 4) * 14);
 	const unit = (height - 20) / capacity;
@@ -26,7 +29,7 @@ export const drawTube = (ctx: CanvasRenderingContext2D, tube: string, active: bo
 		const y = height - 5 - (i + 1) * unit;
 		ctx.fillStyle = colors[tube.charAt(i)] ?? 'gray';
 		ctx.fillRect(-28, y, 56, unit + 1);
-		if (i < hidden) {
+		if (layerIsHidden(i, tube.length, hidden)) {
 			ctx.fillStyle = '#748096d9';
 			ctx.fillRect(-28, y, 56, unit);
 			ctx.fillStyle = '#ffffffa8';
