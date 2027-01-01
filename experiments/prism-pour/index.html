@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>Prism Pour</title>
+		<link rel="stylesheet" href="./src/styles.css" />
+		<script type="module" src="./src/main.ts"></script>
+	</head>
+	<body>
+		<main class="mobile-screen">
+			<header>
+				<h1 class="mobile-title">Prism Pour</h1>
+				<p id="status" aria-live="polite"></p>
+			</header>
+			<section aria-label="Tubes">
+				<div id="game"><div id="targets"></div></div>
+			</section>
+			<footer>
+				<button id="undo" disabled>↶ Undo</button>
+				<button id="restart">↻ Restart</button>
+				<button id="next" class="mobile-action" hidden>Next level</button>
+			</footer>
+		</main>
+	</body>
+</html>

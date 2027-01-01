@@ -1,0 +1,174 @@
+import Phaser from 'phaser';
+import { installNativeMenu } from '../../../shared/native-menu';
+import { pour, solved } from './puzzle';
+import { difficulty, generate } from './generator';
+import { colors, drawTube } from './glass';
+
+const uninstall = installNativeMenu();
+const key = 'prism-pour:level';
+let level = 0;
+let stage = 0;
+try {
+	const [saved, part] = (localStorage.getItem(key) ?? '').split('/').map(Number);
+	if (saved !== undefined && Number.isSafeInteger(saved) && saved >= 0) level = saved;
+	if (part !== undefined && Number.isInteger(part) && part >= 0 && part < difficulty(level, 0).stages) stage = part;
+} catch { /* Play without storage. */ }
+
+const element = (id: string) => {
+	const node = document.getElementById(id);
+	if (!node) throw new Error('Missing ' + id);
+	return node;
+};
+const undo = element('undo');
+const restart = element('restart');
+const next = element('next');
+const targets = element('targets');
+const names: Record<string, string> = {
+	r: 'pink', b: 'blue', y: 'yellow', g: 'green', p: 'purple', o: 'orange',
+};
+
+const create = function(this: Phaser.Scene) {
+	const texture = this.textures.createCanvas('glass', 800, 1000);
+	if (!texture) throw new Error('Could not create board');
+	this.add.image(0, 0, 'glass').setOrigin(0);
+	const ctx = texture.context;
+	ctx.scale(2, 2);
+	let board: string[] = [];
+	let history: string[][] = [];
+	let selected = -1;
+	let busy = false;
+	const position = (i: number) => {
+		const split = Math.ceil(board.length / 2);
+		const top = i < split;
+		const count = top ? split : board.length - split;
+		return { x: ((top ? i : i - split) + .5) * 400 / count, y: top ? 50 : 285 };
+	};
+
+	const paint = (moving = -1, destination = -1, progress = 0) => {
+		ctx.clearRect(0, 0, 400, 500);
+		const tubeAt = (i: number, tube: string, x: number, y: number, tilt = 0) => {
+			ctx.save();
+			ctx.translate(x, y);
+			ctx.rotate(tilt);
+			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i)));
+			ctx.restore();
+		};
+		board.forEach((tube, i) => {
+			const { x, y } = position(i);
+			ctx.beginPath();
+			ctx.ellipse(x, y + 178, 32, 5, 0, 0, Math.PI * 2);
+			ctx.fillStyle = '#55468a24';
+			ctx.fill();
+			if (i !== moving) tubeAt(i, tube, x, y - (selected === i ? 12 : 0));
+		});
+		const source = board[moving];
+		if (source) {
+			const start = position(moving);
+			if (destination < 0) {
+				tubeAt(moving, source, start.x + 6 * Math.sin(progress * Math.PI * 4), start.y);
+			} else {
+				const end = position(destination);
+				const side = end.x < 200 ? 1 : -1;
+				const t = Math.min(1, progress * 3, (1 - progress) * 3);
+				const x = start.x + (end.x + side * 30 - start.x) * t;
+				const y = start.y + (end.y - 42 - start.y) * t;
+				if (t === 1) {
+					ctx.fillStyle = colors[source.slice(-1)] ?? 'gray';
+					ctx.fillRect(end.x + side * 12 - 4, y + 29, 8, 18);
+				}
+				tubeAt(moving, source, x, y, -side * t * 1.05);
+			}
+		}
+		texture.refresh();
+	};
+
+	const refresh = () => {
+		const won = solved(board);
+		const moves = history.length;
+		const { stages } = difficulty(level, stage);
+		const part = stages > 1 ? ' · Board ' + (stage + 1) + '/' + stages : '';
+		element('status').textContent = 'Level ' + (level + 1) + part + (won ? ' complete' : '') +
+			' · ' + moves + (moves === 1 ? ' move' : ' moves');
+		undo.toggleAttribute('disabled', !moves);
+		restart.hidden = won;
+		next.hidden = !won;
+		next.textContent = stage + 1 < stages ? 'Next board' : 'Next level';
+		board.forEach((tube, i) => {
+			const button = targets.children.item(i);
+			button?.setAttribute('aria-pressed', String(i === selected));
+			button?.setAttribute('aria-label', 'Tube ' + (i + 1) + ', ' +
+				(tube.split('').reverse().map(c => names[c]).join(', ') || 'empty'));
+		});
+		paint();
+	};
+
+	const tap = (i: number) => {
+		if (busy || solved(board)) return;
+		if (selected < 0 || selected === i) {
+			selected = selected === i || !board[i] ? -1 : i;
+			refresh();
+			return;
+		}
+		const from = selected;
+		const result = pour(board, from, i);
+		if (result) selected = -1;
+		busy = true;
+		this.tweens.addCounter({
+			from: 0, to: 1,
+			duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : result ? 420 : 180,
+			onUpdate: tween => paint(result ? from : i, result ? i : -1, tween.getValue() ?? 0),
+			onComplete: () => {
+				if (result) {
+					history.push(board);
+					board = result;
+				}
+				busy = false;
+				refresh();
+			},
+		});
+	};
+
+	const start = () => {
+		if (busy) return;
+		board = generate(level, stage).board;
+		history = [];
+		selected = -1;
+		targets.replaceChildren();
+		board.forEach((_, i) => {
+			const button = document.createElement('button');
+			const { x, y } = position(i);
+			button.style.left = x / 4 + '%';
+			button.style.top = (y - 24) / 5 + '%';
+			button.onclick = () => tap(i);
+			targets.append(button);
+		});
+		refresh();
+	};
+	undo.onclick = () => {
+		if (busy) return;
+		board = history.pop() ?? board;
+		selected = -1;
+		refresh();
+	};
+	restart.onclick = start;
+	next.onclick = () => {
+		stage++;
+		if (stage >= difficulty(level, 0).stages) {
+			level++;
+			stage = 0;
+		}
+		try { localStorage.setItem(key, level + '/' + stage); } catch { /* Session only. */ }
+		start();
+	};
+	start();
+};
+
+const game = new Phaser.Game({
+	type: Phaser.CANVAS, parent: 'game', width: 800, height: 1000,
+	transparent: true, scene: { create }, audio: { noAudio: true },
+});
+window.addEventListener('pagehide', event => {
+	if (event.persisted) return;
+	uninstall();
+	game.destroy(true);
+});

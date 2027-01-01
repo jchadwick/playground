@@ -9,6 +9,12 @@ export interface Experiment {
 export const experiments: readonly Experiment[] = [
 	{
 		kind: 'game',
+		title: 'Prism Pour',
+		href: './experiments/prism-pour/',
+		description: 'Sort the colors into separate tubes. Each new level takes at least one more pour.',
+	},
+	{
+		kind: 'game',
 		title: 'Grab the Mic',
 		href: './experiments/grab-the-mic/',
 		description: 'Race to sing a lyric with 2–10 players. Rarer words earn double points.',

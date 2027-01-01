@@ -1,0 +1,57 @@
+@import "tailwindcss" source("../");
+@import "../../../shared/mobile.css";
+
+body {
+	background: radial-gradient(ellipse at 50% 46%, #a390ff24, transparent 70%), var(--ui-bg);
+}
+main.mobile-screen {
+	display: flex;
+	flex-direction: column;
+	min-height: 100svh;
+	max-width: 34rem;
+}
+#status {
+	margin-top: 6px;
+	font-weight: 600;
+	color: var(--ui-muted);
+	font-variant-numeric: tabular-nums;
+}
+section {
+	flex: 1;
+	display: grid;
+	place-items: center;
+}
+#game {
+	position: relative;
+	width: min(100%, max(250px, calc((100svh - 170px) * .8)));
+	aspect-ratio: 4/5;
+}
+canvas, #targets {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+#targets { z-index: 1; }
+#targets button {
+	position: absolute;
+	width: 23%;
+	height: 42%;
+	border-radius: 32px;
+	transform: translateX(-50%);
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--ui-accent); }
+footer {
+	display: flex;
+	gap: 12px;
+}
+footer button {
+	flex: 1;
+	border-radius: 16px;
+	background: var(--ui-panel);
+	min-height: 52px;
+	font-weight: 650;
+	box-shadow: 0 3px 10px #2416460d;
+}
+button:disabled { opacity: .48; cursor: default; }
