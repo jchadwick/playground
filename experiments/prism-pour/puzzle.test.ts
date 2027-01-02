@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { pour, solved } from './src/puzzle';
 import { bottleCapacity, colorCount, generate, hiddenLayers, levelJump, tubeCapacities } from './src/generator';
-import { layerIsHidden } from './src/glass';
+import { layerIsHidden, tubeIsVisiblySorted } from './src/glass';
 
 test('fast clears jump levels according to time across the full puzzle', () => {
 	expect(levelJump(0, 10000)).toBe(3);
@@ -20,6 +20,12 @@ test('a hidden layer is revealed when the layers above it are removed', () => {
 	expect(layerIsHidden(1, 6, 2)).toBe(true);
 	expect(layerIsHidden(1, 2, 2)).toBe(false);
 	expect(layerIsHidden(0, 1, 2)).toBe(false);
+});
+
+test('a tube checkmark never gives away an unrevealed color', () => {
+	expect(tubeIsVisiblySorted('rrrrrr', 2)).toBe(false);
+	expect(tubeIsVisiblySorted('rrrrrr', 0)).toBe(true);
+	expect(tubeIsVisiblySorted('rrrr', 2)).toBe(false);
 });
 
 test('generated levels keep one board while adding colors, height, and hidden layers', () => {
