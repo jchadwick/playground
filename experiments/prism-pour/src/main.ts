@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { installNativeMenu } from '../../../shared/native-menu';
 import { pour, solved } from './puzzle';
 import { generate, hiddenLayers, levelJump, tubeCapacities } from './generator';
-import { colors, drawTube } from './glass';
+import { colors, drawTube, initialHiddenCount, revealExposedLayer } from './glass';
 
 const uninstall = installNativeMenu();
 const key = 'prism-pour:progress:v2';
@@ -35,12 +35,12 @@ const create = function(this: Phaser.Scene) {
 	const ctx = texture.context;
 	ctx.scale(2, 2);
 	let board: string[] = [];
-	let history: string[][] = [];
+	let history: { board: string[]; hidden: number[] }[] = [];
+	let hiddenCounts: number[] = [];
 	let selected = -1;
 	let busy = false;
 	let playing = false;
 	let capacities = tubeCapacities(level);
-	let hidden = hiddenLayers(level);
 	this.events.on('update', (_time: number, delta: number) => {
 		if (playing && !document.hidden) elapsed += delta;
 	});
@@ -58,7 +58,7 @@ const create = function(this: Phaser.Scene) {
 			ctx.translate(x, y);
 			ctx.rotate(tilt);
 			const capacity = capacities[i] ?? 4;
-			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i, capacities)), capacity, Math.min(hidden, tube.length));
+			drawTube(ctx, tube, selected === i, Boolean(pour(board, selected, i, capacities)), capacity, hiddenCounts[i] ?? 0);
 			ctx.restore();
 		};
 		board.forEach((tube, i) => {
@@ -105,8 +105,8 @@ const create = function(this: Phaser.Scene) {
 			const button = targets.children.item(i);
 			button?.setAttribute('aria-pressed', String(i === selected));
 		button?.setAttribute('aria-label', 'Tube ' + (i + 1) + ', ' +
-			(tube.split('').slice(hidden).reverse().map(c => names[c] ?? 'teal').join(', ') || 'empty') +
-			', ' + Math.min(hidden, tube.length) + ' hidden layers');
+			(tube.split('').slice(hiddenCounts[i] ?? 0).reverse().map(c => names[c] ?? 'teal').join(', ') || 'empty') +
+			', ' + (hiddenCounts[i] ?? 0) + ' hidden layers');
 		});
 		paint();
 	};
@@ -129,8 +129,11 @@ const create = function(this: Phaser.Scene) {
 			onUpdate: tween => paint(result ? from : i, result ? i : -1, tween.getValue() ?? 0),
 			onComplete: () => {
 				if (result) {
-					history.push(board);
+					history.push({ board, hidden: hiddenCounts.slice() });
 					board = result;
+					hiddenCounts = hiddenCounts.slice();
+					const remaining = board[from]?.length ?? 0;
+					hiddenCounts[from] = revealExposedLayer(hiddenCounts[from] ?? 0, remaining);
 				}
 				busy = false;
 				refresh();
@@ -144,7 +147,7 @@ const create = function(this: Phaser.Scene) {
 		const generated = generate(level);
 		board = generated.board;
 		capacities = generated.capacities;
-		hidden = hiddenLayers(level);
+		hiddenCounts = board.map(tube => initialHiddenCount(tube.length, hiddenLayers(level)));
 		history = [];
 		selected = -1;
 		targets.replaceChildren();
@@ -161,7 +164,11 @@ const create = function(this: Phaser.Scene) {
 	undo.onclick = () => {
 		if (busy) return;
 		playing = true;
-		board = history.pop() ?? board;
+		const previous = history.pop();
+		if (previous) {
+			board = previous.board;
+			hiddenCounts = previous.hidden;
+		}
 		selected = -1;
 		refresh();
 	};

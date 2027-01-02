@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { pour, solved } from './src/puzzle';
 import { bottleCapacity, colorCount, generate, hiddenLayers, levelJump, tubeCapacities } from './src/generator';
-import { layerIsHidden, tubeIsVisiblySorted } from './src/glass';
+import { initialHiddenCount, layerIsHidden, revealExposedLayer, tubeIsVisiblySorted } from './src/glass';
 
 test('fast clears jump levels according to time across the full puzzle', () => {
 	expect(levelJump(0, 10000)).toBe(3);
@@ -16,16 +16,26 @@ test('pouring respects the current bottle height', () => {
 });
 
 test('a hidden layer is revealed when the layers above it are removed', () => {
-	expect(layerIsHidden(0, 6, 2)).toBe(true);
-	expect(layerIsHidden(1, 6, 2)).toBe(true);
-	expect(layerIsHidden(1, 2, 2)).toBe(false);
-	expect(layerIsHidden(0, 1, 2)).toBe(false);
+	expect(initialHiddenCount(6, 2)).toBe(2);
+	expect(initialHiddenCount(1, 2)).toBe(0);
+	expect(initialHiddenCount(0, 2)).toBe(0);
+	expect(layerIsHidden(0, 2)).toBe(true);
+	expect(layerIsHidden(1, 1)).toBe(false);
+	expect(revealExposedLayer(2, 2)).toBe(1);
+	expect(revealExposedLayer(1, 1)).toBe(0);
+	expect(revealExposedLayer(2, 4)).toBe(2);
+});
+
+test('liquid poured into an empty tube stays visible and cannot hide', () => {
+	const hiddenCount = initialHiddenCount(0, 2);
+	expect(hiddenCount).toBe(0);
+	expect(layerIsHidden(0, hiddenCount)).toBe(false);
+	expect(initialHiddenCount(1, hiddenCount)).toBe(0);
 });
 
 test('a tube checkmark never gives away an unrevealed color', () => {
 	expect(tubeIsVisiblySorted('rrrrrr', 2)).toBe(false);
 	expect(tubeIsVisiblySorted('rrrrrr', 0)).toBe(true);
-	expect(tubeIsVisiblySorted('rrrr', 2)).toBe(false);
 });
 
 test('generated levels keep one board while adding colors, height, and hidden layers', () => {

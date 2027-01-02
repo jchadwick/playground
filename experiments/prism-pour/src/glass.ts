@@ -4,10 +4,11 @@ export const colors: Record<string, string> = {
 	r: '#ff496b', b: '#388bff', y: '#ffcf33', g: '#16ca99', p: '#a258ff', o: '#ff812e', c: '#25c9d8', t: '#ff72cc',
 };
 
-export const layerIsHidden = (index: number, tubeLength: number, hiddenLayers: number) =>
-	index < hiddenLayers && tubeLength > index + 1;
-export const tubeIsVisiblySorted = (tube: string, hidden: number) =>
-	sorted(tube) && !tube.split('').some((_, index) => layerIsHidden(index, tube.length, hidden));
+export const layerIsHidden = (index: number, hiddenCount: number) => index < hiddenCount;
+export const initialHiddenCount = (tubeLength: number, depth: number) => Math.min(depth, Math.max(0, tubeLength - 1));
+export const revealExposedLayer = (hiddenCount: number, remainingLength: number) =>
+	hiddenCount > 0 && remainingLength <= hiddenCount ? hiddenCount - 1 : hiddenCount;
+export const tubeIsVisiblySorted = (tube: string, hiddenCount: number) => sorted(tube) && hiddenCount === 0;
 
 export const drawTube = (ctx: CanvasRenderingContext2D, tube: string, active: boolean, legal: boolean, capacity = 4, hidden = 0) => {
 	const height = Math.min(262, 172 + (capacity - 4) * 14);
@@ -31,7 +32,7 @@ export const drawTube = (ctx: CanvasRenderingContext2D, tube: string, active: bo
 		const y = height - 5 - (i + 1) * unit;
 		ctx.fillStyle = colors[tube.charAt(i)] ?? 'gray';
 		ctx.fillRect(-28, y, 56, unit + 1);
-		if (layerIsHidden(i, tube.length, hidden)) {
+		if (layerIsHidden(i, hidden)) {
 			ctx.fillStyle = '#748096d9';
 			ctx.fillRect(-28, y, 56, unit);
 			ctx.fillStyle = '#ffffffa8';
